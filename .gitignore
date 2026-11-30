@@ -1,0 +1,9 @@
+# Personal or machine-specific files: never commit these.
+pdf-style-guide.md
+local.config.json
+.private-terms
+*.odt
+
+# Backups and system clutter
+archive/
+.DS_Store
