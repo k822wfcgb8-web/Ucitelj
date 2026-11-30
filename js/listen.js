@@ -9,41 +9,88 @@ var Listen = (function () {
   }
 
   // Listen for one phrase. Resolves with { texts: [...], error: null | 'code' }.
+  //
+  // iPhone Safari tends to end a non-continuous session almost at once, so we listen
+  // continuously and stop ourselves: shortly after the learner stops speaking, or at the
+  // time limit. If the session dies straight away with nothing heard (common on the very
+  // first try after opening), we quietly start it once more.
   function once(opts) {
     opts = opts || {};
+    var silenceMs = opts.silenceMs || 1300;
+    var timeoutMs = opts.timeoutMs || 8000;
+    // Croatian playback and the microphone share the audio on iPhone: stop playback first.
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    return attempt(opts, silenceMs, timeoutMs).then(function (r) {
+      if (!r.texts.length && r.quickEnd && (r.error === 'no-speech' || r.error === 'aborted')) {
+        return attempt(opts, silenceMs, timeoutMs);
+      }
+      return r;
+    });
+  }
+
+  function attempt(opts, silenceMs, timeoutMs) {
     return new Promise(function (resolve) {
       if (!available()) { resolve({ texts: [], error: 'not-available' }); return; }
       var rec;
       try { rec = new Rec(); } catch (e) { resolve({ texts: [], error: 'not-available' }); return; }
-      var texts = [];
+      var finals = [];      // alternatives of finished results
+      var interim = '';     // words heard so far that are not marked final yet
       var error = null;
       var finished = false;
+      var startedAt = Date.now();
+      var silenceTimer = null;
       rec.lang = opts.lang || LANG;
-      rec.continuous = false;
-      rec.interimResults = false;
+      rec.continuous = true;
+      rec.interimResults = true;
       rec.maxAlternatives = opts.maxAlternatives || 3;
 
+      function stopSoon() {
+        clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(function () {
+          try { rec.stop(); } catch (e) { finish(); }
+          setTimeout(finish, 1500);
+        }, silenceMs);
+      }
       function finish() {
         if (finished) return;
         finished = true;
-        clearTimeout(timer);
-        resolve({ texts: texts, error: texts.length ? null : (error || 'no-speech') });
+        clearTimeout(limitTimer);
+        clearTimeout(silenceTimer);
+        var texts = finals.slice();
+        if (!texts.length && interim) texts.push(interim);
+        resolve({
+          texts: texts,
+          error: texts.length ? null : (error || 'no-speech'),
+          quickEnd: Date.now() - startedAt < 2000
+        });
       }
       rec.onresult = function (event) {
+        var finalText = '', alts = [], tmp = '';
         for (var i = 0; i < event.results.length; i++) {
           var result = event.results[i];
-          for (var j = 0; j < result.length; j++) {
-            var t = (result[j].transcript || '').trim();
-            if (t && texts.indexOf(t) === -1) texts.push(t);
+          if (result.isFinal) {
+            finalText += (finalText ? ' ' : '') + (result[0].transcript || '').trim();
+            for (var j = 0; j < result.length; j++) {
+              var t = (result[j].transcript || '').trim();
+              if (t) alts.push(t);
+            }
+          } else {
+            tmp += (result[0].transcript || '');
           }
         }
+        // One final result: keep its alternatives. Several: join the best guesses.
+        var finalCount = 0;
+        for (var k = 0; k < event.results.length; k++) if (event.results[k].isFinal) finalCount++;
+        finals = finalCount > 1 ? [finalText] : alts.filter(function (t, n) { return alts.indexOf(t) === n; });
+        interim = (finalText + ' ' + tmp).trim();
+        stopSoon();
       };
       rec.onerror = function (event) { error = event.error || 'error'; };
       rec.onend = finish;
-      var timer = setTimeout(function () {
+      var limitTimer = setTimeout(function () {
         try { rec.stop(); } catch (e) { /* ignore */ }
         setTimeout(finish, 1500);
-      }, opts.timeoutMs || 8000);
+      }, timeoutMs);
       try { rec.start(); } catch (e) { error = 'start-failed'; finish(); }
     });
   }
