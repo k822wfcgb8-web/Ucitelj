@@ -19,5 +19,6 @@ Current stage: **Phase 0, checks.** The page tests the things the app will rely 
 
 ## Version history
 
+- **0.0.3** (30 Nov 2026): a refused token (401) no longer points at the account name; it says the token itself was not recognised.
 - **0.0.2** (30 Nov 2026): pasted tokens and keys are cleaned of spaces and invisible characters; a refused token now shows how it starts and how long it is; autocorrect off in the key fields.
 - **0.0.1** (30 Nov 2026): Phase 0 test page: Croatian voice, Croatian speech recognition (20 words), saved-data check, tutor-data read/write, Claude call with the Content Security Policy, pre-commit check script.

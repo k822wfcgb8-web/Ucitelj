@@ -250,7 +250,7 @@
     var start = token.slice(0, 11);
     var looksRight = start === 'github' + '_pat_' && token.length > 80;
     return 'The token pasted here starts with \u201c' + start + '\u201d and is ' + token.length + ' characters long. ' +
-      (looksRight ? 'That looks like a full fine-grained token, so check the account name is spelled right.' :
+      (looksRight ? 'It has the right shape, but GitHub does not recognise it: it may be an old or replaced token, or one character may differ. Copy it again from the place that works, or regenerate it.' :
         'A fine-grained token starts with github' + '_pat_ and is about 90 characters long, so part of it is missing or extra text came along.');
   }
 
@@ -265,7 +265,7 @@
     Sync.writeFile(cfg, path, payload, 'Phase 0 check from ' + (deviceName() || 'a device')).then(function (w) {
       if (!w.ok) {
         show(out, 'Write failed. ' + Sync.explain(w.status, w.message) +
-          (w.status === 401 || w.status === 404 ? '\n' + describeToken(cfg.token) : ''), 'fail');
+          (w.status === 401 ? '\n' + describeToken(cfg.token) : ''), 'fail');
         saveResult('github', { pass: false, step: 'write', status: w.status, at: now() });
         return null;
       }
