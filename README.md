@@ -19,6 +19,7 @@ Current stage: **Phase 0, checks.** The page tests the things the app will rely 
 
 ## Version history
 
+- **0.0.5** (30 Nov 2026): only one recogniser at a time, always shut down after use so the iPhone microphone is released; a watchdog if the microphone does not start; a Reset microphone button; microphone problems are listed in the results.
 - **0.0.4** (30 Nov 2026): listening keeps going until the learner stops speaking (fixes listening ending at once on iPhone), stops playback first, and quietly retries once if the first try ends straight away.
 - **0.0.3** (30 Nov 2026): a refused token (401) no longer points at the account name; it says the token itself was not recognised.
 - **0.0.2** (30 Nov 2026): pasted tokens and keys are cleaned of spaces and invisible characters; a refused token now shows how it starts and how long it is; autocorrect off in the key fields.

@@ -8,6 +8,26 @@ var Listen = (function () {
     return typeof Rec === 'function';
   }
 
+  // The one recogniser that may be running. Only one at a time: on iPhone a second one,
+  // or an old one that was never shut down, keeps hold of the microphone and later
+  // sessions end at once.
+  var current = null;
+
+  // Shut a recogniser down completely: detach its handlers so a stuck engine cannot
+  // call back later, then abort it so it lets go of the microphone.
+  function kill(rec) {
+    if (!rec) return;
+    rec.onstart = rec.onresult = rec.onerror = rec.onend = rec.onnomatch = null;
+    try { rec.abort(); } catch (e) { /* ignore */ }
+    if (current === rec) current = null;
+  }
+
+  // Full reset, for the "Reset microphone" button.
+  function reset() {
+    kill(current);
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  }
+
   // Listen for one phrase. Resolves with { texts: [...], error: null | 'code' }.
   //
   // iPhone Safari tends to end a non-continuous session almost at once, so we listen
@@ -18,57 +38,62 @@ var Listen = (function () {
     opts = opts || {};
     var silenceMs = opts.silenceMs || 1300;
     var timeoutMs = opts.timeoutMs || 8000;
-    // Croatian playback and the microphone share the audio on iPhone: stop playback first.
-    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    reset();
     return attempt(opts, silenceMs, timeoutMs).then(function (r) {
-      if (!r.texts.length && r.quickEnd && (r.error === 'no-speech' || r.error === 'aborted')) {
-        return attempt(opts, silenceMs, timeoutMs);
+      if (!r.texts.length && r.quickEnd && (r.error === 'no-speech' || r.error === 'aborted' || r.error === 'start-failed')) {
+        return pause(400).then(function () { return attempt(opts, silenceMs, timeoutMs); });
       }
       return r;
     });
   }
+
+  function pause(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
 
   function attempt(opts, silenceMs, timeoutMs) {
     return new Promise(function (resolve) {
       if (!available()) { resolve({ texts: [], error: 'not-available' }); return; }
       var rec;
       try { rec = new Rec(); } catch (e) { resolve({ texts: [], error: 'not-available' }); return; }
+      current = rec;
       var finals = [];      // alternatives of finished results
       var interim = '';     // words heard so far that are not marked final yet
       var error = null;
+      var started = false;
       var finished = false;
       var startedAt = Date.now();
       var silenceTimer = null;
+      var timers = [];
       rec.lang = opts.lang || LANG;
       rec.continuous = true;
       rec.interimResults = true;
       rec.maxAlternatives = opts.maxAlternatives || 3;
 
-      function stopSoon() {
-        clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(function () {
-          try { rec.stop(); } catch (e) { finish(); }
-          setTimeout(finish, 1500);
-        }, silenceMs);
+      function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+      function stopNow() {
+        try { rec.stop(); } catch (e) { finish(); return; }
+        later(finish, 1200);   // if Safari never reports the end, finish anyway
       }
       function finish() {
         if (finished) return;
         finished = true;
-        clearTimeout(limitTimer);
+        timers.forEach(clearTimeout);
         clearTimeout(silenceTimer);
+        kill(rec);             // always let go of the microphone
         var texts = finals.slice();
         if (!texts.length && interim) texts.push(interim);
         resolve({
           texts: texts,
-          error: texts.length ? null : (error || 'no-speech'),
+          error: texts.length ? null : (error || (started ? 'no-speech' : 'start-failed')),
           quickEnd: Date.now() - startedAt < 2000
         });
       }
+      rec.onstart = function () { started = true; };
       rec.onresult = function (event) {
-        var finalText = '', alts = [], tmp = '';
+        var finalText = '', alts = [], tmp = '', finalCount = 0;
         for (var i = 0; i < event.results.length; i++) {
           var result = event.results[i];
           if (result.isFinal) {
+            finalCount++;
             finalText += (finalText ? ' ' : '') + (result[0].transcript || '').trim();
             for (var j = 0; j < result.length; j++) {
               var t = (result[j].transcript || '').trim();
@@ -79,18 +104,16 @@ var Listen = (function () {
           }
         }
         // One final result: keep its alternatives. Several: join the best guesses.
-        var finalCount = 0;
-        for (var k = 0; k < event.results.length; k++) if (event.results[k].isFinal) finalCount++;
         finals = finalCount > 1 ? [finalText] : alts.filter(function (t, n) { return alts.indexOf(t) === n; });
         interim = (finalText + ' ' + tmp).trim();
-        stopSoon();
+        clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(stopNow, silenceMs);
       };
       rec.onerror = function (event) { error = event.error || 'error'; };
       rec.onend = finish;
-      var limitTimer = setTimeout(function () {
-        try { rec.stop(); } catch (e) { /* ignore */ }
-        setTimeout(finish, 1500);
-      }, timeoutMs);
+      // Watchdogs: the microphone must start within 4 s, and listening ends at the time limit.
+      later(function () { if (!started) { error = error || 'start-failed'; finish(); } }, 4000);
+      later(stopNow, timeoutMs);
       try { rec.start(); } catch (e) { error = 'start-failed'; finish(); }
     });
   }
@@ -106,10 +129,10 @@ var Listen = (function () {
       'audio-capture': 'No microphone was found.',
       'network': 'Dictation needs the internet and could not reach Apple.',
       'aborted': 'Listening was stopped.',
-      'start-failed': 'Listening could not start. Wait a second and try again.'
+      'start-failed': 'The microphone did not start. Tap \u201cReset microphone\u201d and try again.'
     };
     return help[code] || ('Speech recognition error: ' + code);
   }
 
-  return { available: available, once: once, explain: explain, LANG: LANG };
+  return { available: available, once: once, reset: reset, explain: explain, LANG: LANG };
 })();

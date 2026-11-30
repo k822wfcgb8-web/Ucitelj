@@ -177,6 +177,9 @@
       if (r.error && r.error !== 'no-speech') {
         // A setup problem, not a wrong word: don't count it, just explain.
         show($('say-heard'), Listen.explain(r.error), 'fail');
+        var st = listenState();
+        st.errors = (st.errors || []).concat([{ word: WORDS[i], error: r.error, at: now() }]).slice(-10);
+        saveResult('listen', st);
         return;
       }
       var m = mark(WORDS[i], r.texts);
@@ -189,6 +192,11 @@
     if (i >= WORDS.length) return;
     record({ word: WORDS[i], heard: [], ok: false, strict: false, skipped: true });
     show($('say-heard'), '');
+  });
+  $('listen-reset').addEventListener('click', function () {
+    Listen.reset();
+    $('say-go').disabled = currentIndex() >= WORDS.length || !Listen.available();
+    show($('say-heard'), 'Microphone reset. Try the word again.', 'pass');
   });
   $('listen-restart').addEventListener('click', function () {
     saveResult('listen', { items: [] });
@@ -357,6 +365,7 @@
       if (l && l.items && l.items.length) {
         var c = l.items.filter(function (x) { return x.ok; }).length;
         lines.push('Speech recognition: ' + (l.items.length >= WORDS.length ? passWord(l) : 'unfinished') + ' (' + c + ' of ' + l.items.length + ')');
+        (l.errors || []).forEach(function (x) { lines.push('   setup problem at ' + x.word + ': ' + x.error); });
         l.items.forEach(function (x) {
           if (!x.ok) lines.push('   missed: ' + x.word + ' → ' + (x.skipped ? 'skipped' : (x.heard[0] || 'nothing')));
         });
