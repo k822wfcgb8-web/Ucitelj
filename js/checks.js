@@ -233,10 +233,25 @@
   ghToken.value = Store.get('github.token', '');
   ghOwner.addEventListener('change', function () { Store.set('github.owner', ghOwner.value.trim()); });
   ghRepo.addEventListener('change', function () { Store.set('github.repo', ghRepo.value.trim()); });
-  ghToken.addEventListener('change', function () { Store.set('github.token', ghToken.value.trim()); });
+  ghToken.addEventListener('change', function () { Store.set('github.token', ghConfig().token); });
 
   function ghConfig() {
-    return { owner: ghOwner.value.trim(), repo: ghRepo.value.trim() || 'tutor-data', token: ghToken.value.trim() };
+    // A GitHub token only has letters, digits and _, so drop anything else a paste may bring along
+    // (spaces, line breaks, invisible characters).
+    return {
+      owner: ghOwner.value.replace(/\s/g, ''),
+      repo: ghRepo.value.replace(/\s/g, '') || 'tutor-data',
+      token: ghToken.value.replace(/[^A-Za-z0-9_]/g, '')
+    };
+  }
+
+  // Describe the pasted token without showing it: its start and its length.
+  function describeToken(token) {
+    var start = token.slice(0, 11);
+    var looksRight = start === 'github' + '_pat_' && token.length > 80;
+    return 'The token pasted here starts with \u201c' + start + '\u201d and is ' + token.length + ' characters long. ' +
+      (looksRight ? 'That looks like a full fine-grained token, so check the account name is spelled right.' :
+        'A fine-grained token starts with github' + '_pat_ and is about 90 characters long, so part of it is missing or extra text came along.');
   }
 
   $('gh-test').addEventListener('click', function () {
@@ -249,7 +264,8 @@
     show(out, 'Writing ' + path + ' …', 'warn');
     Sync.writeFile(cfg, path, payload, 'Phase 0 check from ' + (deviceName() || 'a device')).then(function (w) {
       if (!w.ok) {
-        show(out, 'Write failed. ' + Sync.explain(w.status, w.message), 'fail');
+        show(out, 'Write failed. ' + Sync.explain(w.status, w.message) +
+          (w.status === 401 || w.status === 404 ? '\n' + describeToken(cfg.token) : ''), 'fail');
         saveResult('github', { pass: false, step: 'write', status: w.status, at: now() });
         return null;
       }
@@ -277,7 +293,7 @@
   claudeKey.addEventListener('change', function () { Store.set('claude.key', claudeKey.value.trim()); });
 
   $('claude-test').addEventListener('click', function () {
-    var key = claudeKey.value.trim();
+    var key = claudeKey.value.replace(/\s/g, '');
     var out = $('claude-result');
     var reply = $('claude-reply');
     reply.textContent = '';
