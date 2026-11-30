@@ -18,6 +18,7 @@ var Listen = (function () {
   function kill(rec) {
     if (!rec) return;
     rec.onstart = rec.onresult = rec.onerror = rec.onend = rec.onnomatch = null;
+    rec.onaudiostart = rec.onsoundstart = rec.onspeechstart = null;
     try { rec.abort(); } catch (e) { /* ignore */ }
     if (current === rec) current = null;
   }
@@ -41,10 +42,17 @@ var Listen = (function () {
     reset();
     return attempt(opts, silenceMs, timeoutMs).then(function (r) {
       if (!r.texts.length && r.quickEnd && (r.error === 'no-speech' || r.error === 'aborted' || r.error === 'start-failed')) {
+        emit(opts, 'retry');
         return pause(400).then(function () { return attempt(opts, silenceMs, timeoutMs); });
       }
       return r;
     });
+  }
+
+  // Tell the page what the microphone is doing (for the live log). Never throws.
+  function emit(opts, name, detail) {
+    if (typeof opts.onEvent !== 'function') return;
+    try { opts.onEvent(name, detail); } catch (e) { /* ignore */ }
   }
 
   function pause(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
@@ -79,6 +87,7 @@ var Listen = (function () {
         timers.forEach(clearTimeout);
         clearTimeout(silenceTimer);
         kill(rec);             // always let go of the microphone
+        emit(opts, 'end', error || (finals.length || interim ? 'ok' : 'nothing'));
         var texts = finals.slice();
         if (!texts.length && interim) texts.push(interim);
         resolve({
@@ -87,7 +96,10 @@ var Listen = (function () {
           quickEnd: Date.now() - startedAt < 2000
         });
       }
-      rec.onstart = function () { started = true; };
+      rec.onstart = function () { started = true; emit(opts, 'start'); };
+      rec.onaudiostart = function () { emit(opts, 'audio'); };
+      rec.onsoundstart = function () { emit(opts, 'sound'); };
+      rec.onspeechstart = function () { emit(opts, 'speech'); };
       rec.onresult = function (event) {
         var finalText = '', alts = [], tmp = '', finalCount = 0;
         for (var i = 0; i < event.results.length; i++) {
@@ -106,15 +118,67 @@ var Listen = (function () {
         // One final result: keep its alternatives. Several: join the best guesses.
         finals = finalCount > 1 ? [finalText] : alts.filter(function (t, n) { return alts.indexOf(t) === n; });
         interim = (finalText + ' ' + tmp).trim();
+        emit(opts, 'words', interim);
         clearTimeout(silenceTimer);
         silenceTimer = setTimeout(stopNow, silenceMs);
       };
-      rec.onerror = function (event) { error = event.error || 'error'; };
+      rec.onerror = function (event) { error = event.error || 'error'; emit(opts, 'error', error); };
       rec.onend = finish;
       // Watchdogs: the microphone must start within 4 s, and listening ends at the time limit.
       later(function () { if (!started) { error = error || 'start-failed'; finish(); } }, 4000);
       later(stopNow, timeoutMs);
       try { rec.start(); } catch (e) { error = 'start-failed'; finish(); }
+    });
+  }
+
+  // Sound-level meter: opens the microphone on its own for a few seconds and reports
+  // the loudness (0 to 1) many times a second. It never runs while recognition listens,
+  // because on iPhone two users of the microphone can block each other.
+  var meterStop = null;
+  function meter(onLevel, ms) {
+    reset();
+    if (meterStop) meterStop();
+    return new Promise(function (resolve) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC) {
+        resolve({ ok: false, error: 'meter-failed' }); return;
+      }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        var ctx = new AC();
+        var src = ctx.createMediaStreamSource(stream);
+        var analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        src.connect(analyser);
+        var buf = new Float32Array(analyser.fftSize);
+        var peak = 0, frame = null, done = false;
+        function tick() {
+          analyser.getFloatTimeDomainData(buf);
+          var sum = 0;
+          for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          var rms = Math.sqrt(sum / buf.length);
+          var db = 20 * Math.log10(rms || 1e-8);           // about -100 (silence) to 0 (very loud)
+          var level = Math.max(0, Math.min(1, (db + 70) / 60)); // -70 dB = empty, -10 dB = full
+          if (level > peak) peak = level;
+          try { onLevel(level, peak); } catch (e) { /* ignore */ }
+          frame = requestAnimationFrame(tick);
+        }
+        function stop() {
+          if (done) return;
+          done = true;
+          meterStop = null;
+          cancelAnimationFrame(frame);
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          try { ctx.close(); } catch (e) { /* ignore */ }
+          try { onLevel(0, peak); } catch (e) { /* ignore */ }
+          resolve({ ok: true, peak: peak });
+        }
+        meterStop = stop;
+        if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+        tick();
+        setTimeout(stop, ms || 5000);
+      }, function (err) {
+        resolve({ ok: false, error: (err && err.name === 'NotAllowedError') ? 'not-allowed' : 'meter-failed' });
+      });
     });
   }
 
@@ -129,10 +193,11 @@ var Listen = (function () {
       'audio-capture': 'No microphone was found.',
       'network': 'Dictation needs the internet and could not reach Apple.',
       'aborted': 'Listening was stopped.',
+      'meter-failed': 'The sound meter could not open the microphone.',
       'start-failed': 'The microphone did not start. Tap \u201cReset microphone\u201d and try again.'
     };
     return help[code] || ('Speech recognition error: ' + code);
   }
 
-  return { available: available, once: once, reset: reset, explain: explain, LANG: LANG };
+  return { available: available, once: once, reset: reset, meter: meter, explain: explain, LANG: LANG };
 })();

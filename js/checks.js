@@ -172,19 +172,33 @@
     var btn = $('say-go');
     btn.disabled = true;
     show($('say-heard'), 'Listening… say “' + WORDS[i] + '”', 'warn');
-    Listen.once({ lang: 'hr-HR' }).then(function (r) {
+    // Live log of what the microphone does, so problems can be seen as they happen.
+    var LABELS = { start: 'mic on', audio: 'audio in', sound: 'sound', speech: 'speech', retry: 'retrying',
+      words: null, error: null, end: null };
+    var log = [];
+    var logEl = $('mic-log');
+    logEl.textContent = '';
+    function onEvent(name, detail) {
+      var t = ((Date.now() - t0) / 1000).toFixed(1) + 's ';
+      if (name === 'words') { logEl.textContent = log.join(' · ') + (log.length ? ' · ' : '') + '“' + detail + '”'; return; }
+      var label = LABELS[name] || (name === 'error' ? 'error: ' + detail : name === 'end' ? 'ended (' + detail + ')' : name);
+      log.push(t + label);
+      logEl.textContent = log.join(' · ');
+    }
+    var t0 = Date.now();
+    Listen.once({ lang: 'hr-HR', onEvent: onEvent }).then(function (r) {
       btn.disabled = false;
       if (r.error && r.error !== 'no-speech') {
         // A setup problem, not a wrong word: don't count it, just explain.
         show($('say-heard'), Listen.explain(r.error), 'fail');
         var st = listenState();
-        st.errors = (st.errors || []).concat([{ word: WORDS[i], error: r.error, at: now() }]).slice(-10);
+        st.errors = (st.errors || []).concat([{ word: WORDS[i], error: r.error, log: log.join(' · '), at: now() }]).slice(-10);
         saveResult('listen', st);
         return;
       }
       var m = mark(WORDS[i], r.texts);
       show($('say-heard'), r.texts.length ? 'Heard: “' + r.texts.join('” or “') + '”' : 'Nothing heard.', m.ok ? 'pass' : 'fail');
-      record({ word: WORDS[i], heard: r.texts, ok: m.ok, strict: m.strict, how: 'spoken' });
+      record({ word: WORDS[i], heard: r.texts, ok: m.ok, strict: m.strict, how: 'spoken', log: log.join(' · ') });
     });
   });
   $('say-skip').addEventListener('click', function () {
@@ -193,10 +207,41 @@
     record({ word: WORDS[i], heard: [], ok: false, strict: false, skipped: true });
     show($('say-heard'), '');
   });
+  var resets = 0;
   $('listen-reset').addEventListener('click', function () {
     Listen.reset();
+    resets++;
     $('say-go').disabled = currentIndex() >= WORDS.length || !Listen.available();
-    show($('say-heard'), 'Microphone reset. Try the word again.', 'pass');
+    var msg = $('reset-msg');
+    show(msg, '✓ Microphone reset at ' + new Date().toLocaleTimeString() + ' (reset ' + resets + ' this visit). Tap “Say it now” to try the word again.', 'pass');
+    msg.classList.remove('flash'); void msg.offsetWidth; msg.classList.add('flash');
+    var btn = $('listen-reset');
+    btn.textContent = '✓ Reset done';
+    setTimeout(function () { btn.textContent = '↺ Reset microphone'; }, 2000);
+    $('mic-log').textContent = '';
+    show($('say-heard'), '');
+  });
+
+  // Sound meter
+  $('meter-go').addEventListener('click', function () {
+    var btn = $('meter-go');
+    var fill = $('meter-fill'), peakEl = $('meter-peak'), out = $('meter-result');
+    btn.disabled = true;
+    $('say-go').disabled = true;
+    show(out, 'Listening for 5 seconds… say something.', 'warn');
+    Listen.meter(function (level, peak) {
+      fill.style.width = Math.round(level * 100) + '%';
+      peakEl.style.left = 'calc(' + Math.round(peak * 100) + '% - 3px)';
+    }, 5000).then(function (r) {
+      btn.disabled = false;
+      $('say-go').disabled = currentIndex() >= WORDS.length || !Listen.available();
+      if (!r.ok) { show(out, 'Sound meter: ' + Listen.explain(r.error), 'fail'); saveResult('meter', { ok: false, error: r.error, at: now() }); return; }
+      var pct = Math.round(r.peak * 100);
+      var good = pct >= 40;
+      show(out, 'Loudest sound: ' + pct + '%. ' + (good ? 'Sound is getting in.' : pct > 5 ? 'Sound is getting in, but quietly. Speak up or move closer.' : 'Almost no sound got in. Check the microphone permission and that nothing covers the microphone.'),
+        good ? 'pass' : pct > 5 ? 'warn' : 'fail');
+      saveResult('meter', { ok: true, peak: pct, at: now() });
+    });
   });
   $('listen-restart').addEventListener('click', function () {
     saveResult('listen', { items: [] });
@@ -365,13 +410,14 @@
       if (l && l.items && l.items.length) {
         var c = l.items.filter(function (x) { return x.ok; }).length;
         lines.push('Speech recognition: ' + (l.items.length >= WORDS.length ? passWord(l) : 'unfinished') + ' (' + c + ' of ' + l.items.length + ')');
-        (l.errors || []).forEach(function (x) { lines.push('   setup problem at ' + x.word + ': ' + x.error); });
+        (l.errors || []).forEach(function (x) { lines.push('   setup problem at ' + x.word + ': ' + x.error + (x.log ? ' [' + x.log + ']' : '')); });
         l.items.forEach(function (x) {
-          if (!x.ok) lines.push('   missed: ' + x.word + ' → ' + (x.skipped ? 'skipped' : (x.heard[0] || 'nothing')));
+          if (!x.ok) lines.push('   missed: ' + x.word + ' → ' + (x.skipped ? 'skipped' : (x.heard[0] || 'nothing')) + (x.log ? ' [' + x.log + ']' : ''));
         });
       } else {
         lines.push('Speech recognition: not run');
       }
+      if (r.meter) lines.push('Sound meter: ' + (r.meter.ok ? 'loudest ' + r.meter.peak + '%' : 'failed (' + r.meter.error + ')'));
       lines.push('Saved data: ' + (r.storage ? (r.storage.pass ? 'PASS' : 'reopen to check') + ' (opens ' + r.storage.opens + ')' : 'not run'));
       lines.push('tutor-data read/write: ' + passWord(r.github));
       lines.push('Claude call: ' + passWord(r.claude));

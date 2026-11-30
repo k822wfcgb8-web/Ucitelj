@@ -63,11 +63,23 @@
         <button type="button" id="say-skip">Skip</button>
       </div>
       <p class="heard" id="say-heard"></p>
+      <p class="miclog" id="mic-log"></p>
+    </div>
+    <div class="meter-box">
+      <p class="hint">Sound meter: tap the button and talk. The bar should jump when you speak.</p>
+      <div class="meter" id="meter"><div class="meter-fill" id="meter-fill"></div><div class="meter-peak" id="meter-peak"></div></div>
+      <div class="row">
+        <button type="button" id="meter-go">🎚 Test microphone level (5 seconds)</button>
+      </div>
+      <p class="result" id="meter-result"></p>
     </div>
     <ol class="words" id="words"></ol>
     <p id="listen-score" class="result"></p>
     <div class="row">
       <button type="button" id="listen-reset">↺ Reset microphone</button>
+    </div>
+    <p class="result" id="reset-msg"></p>
+    <div class="row">
       <button type="button" id="listen-restart">Start the 20 again</button>
     </div>
   </section>
