@@ -22,6 +22,7 @@ Current stage: **Phase 2, sync and first decks.** The real class decks live in t
 
 ## Version history
 
+- **0.2.5** (1 Dec 2026): New cards now come strictly lesson by lesson across all decks (all 1.1.1 cards before any 1.1.2 card, and so on), with the Tako Lako cards of a lesson first, then its verb cards, then its class cards. Before, the class deck's cards could jump ahead of earlier Tako Lako lessons.
 - **0.2.4** (1 Dec 2026): The app icon now shows the name Učitelj under the checkerboard. The icons are drawn by scripts/make_icons.py.
 - **0.2.3** (1 Dec 2026): Fixed "Study more" needing several taps on a device after extra cards were studied on another device that day (one tap now always opens 5 more).
 - **0.2.2** (1 Dec 2026): The sync line now says how many answers were sent after a session (they were sent before, but the message only said "Synced"), and says "nothing new to send or get" when there is nothing to do.

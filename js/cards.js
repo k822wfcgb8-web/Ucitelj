@@ -135,7 +135,9 @@ var Cards = (function () {
       return true;
     });
 
-    pool.forEach(function (c) {
+    // New cards come lesson by lesson across all decks: every 1.1.1 card before any 1.1.2 card,
+    // and so on. Within a lesson: the Tako Lako deck first, then verbs, then class (CSOB) cards.
+    newOrder(pool).forEach(function (c) {
       if (fresh.length >= newLeft) return;
       var s = st[c.id];
       if (s && s.state !== 'new') return;
@@ -144,6 +146,21 @@ var Cards = (function () {
       fresh.push(c);
     });
     return { reviews: reviews, learning: learning, fresh: fresh };
+  }
+
+  function lessonKey(l) {
+    return String(l || '').split('.').map(function (x) { return parseInt(x, 10) || 0; });
+  }
+  function deckRank(id) { return /^tl-/.test(id) ? 0 : id === 'verbs' ? 1 : id === 'csob' ? 2 : 3; }
+  function newOrder(pool) {
+    return pool.slice().sort(function (a, b) {
+      var ka = lessonKey(a.lesson), kb = lessonKey(b.lesson);
+      for (var i = 0; i < Math.max(ka.length, kb.length); i++) {
+        var d = (ka[i] || 0) - (kb[i] || 0);
+        if (d) return d;
+      }
+      return (deckRank(a._deck) - deckRank(b._deck)) || (a.order - b.order);
+    });
   }
 
   // Pick the next card. Returns { card, kind } or { done: true, nextAt }.
