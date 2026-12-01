@@ -163,6 +163,17 @@ var Cards = (function () {
     });
   }
 
+  // Where new cards are coming from now: the lesson of the next unseen card,
+  // and how many unseen cards that lesson still has open. Null when none are left.
+  function nextNew() {
+    var st = states();
+    var fresh = studyCards().filter(function (c) { var s = st[c.id]; return !s || s.state === 'new'; });
+    if (!fresh.length) return null;
+    var first = newOrder(fresh)[0];
+    var left = fresh.filter(function (c) { return String(c.lesson) === String(first.lesson); }).length;
+    return { lesson: first.lesson, left: left };
+  }
+
   // Pick the next card. Returns { card, kind } or { done: true, nextAt }.
   function next(queue, now, skipId) {
     var st = states();
@@ -311,7 +322,7 @@ var Cards = (function () {
   }
 
   return {
-    settings: settings, saveSetting: saveSetting, aimFor: aimFor, lessonLabel: lessonLabel,
+    settings: settings, saveSetting: saveSetting, aimFor: aimFor, lessonLabel: lessonLabel, nextNew: nextNew,
     loadDecks: loadDecks, card: card, allCards: allCards, studyCards: studyCards, deckCards: deckCards,
     poolDecks: poolDecks, stateOf: stateOf, today: today, buildQueue: buildQueue, next: next, counts: counts,
     answer: answer, overview: overview, resetDeck: resetDeck, endOfDay: endOfDay,

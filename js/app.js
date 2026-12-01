@@ -79,6 +79,9 @@
       else if (!c.learning) msg.push('Every open card has been started. Move your lesson forward in Settings to open more.');
     }
     $('h-status').textContent = msg.join(' ');
+    var nn = Cards.nextNew();
+    $('h-where').textContent = nn && nn.lesson ? 'New cards now from: Tako Lako ' + nn.lesson + ' (' + nn.left +
+      (nn.left === 1 ? ' card' : ' cards') + ' left in that lesson).' : '';
 
     // Decks
     var list = $('deck-list');
