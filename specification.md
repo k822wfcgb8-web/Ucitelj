@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.3 (1 Dec 2026): verb cards open only when Tako Lako reaches each verb, not earlier by CSOB week (Section 3.4), agreed by the learner.
 Revision 4.2 (1 Dec 2026): recognition cards are answered by picking the meaning from four instead of self-rating (Section 4.2), agreed by the learner.
 Revision 4.1 (30 Nov 2026): the key check matches real-looking keys, not the bare prefixes (Section 7.4), agreed by the learner.
 Revision 4 (29 Nov 2026): **slimmed down to a flashcard app with Claude built in.** Tako Lako order is the course; CSOB weeks are attached to the Tako Lako unit that teaches their grammar; the verb sheets become conjugation cards; FSRS replaces Leitner boxes; Claude is used on demand from buttons. Speech recognition is tested in Phase 0 and, if it works, added as an optional "say it aloud" card, with a foundation for a later speech lab (Sections 4.10, 7.5). Dropped for now: A1 stage gates and tests, the schedule and calendar file, the conversation lab, homework photos, and placement. They are listed in Section 9 in case they come back. The revision 3 text is kept outside the repo as a backup.
@@ -88,7 +89,7 @@ If Tako Lako and CSOB give different forms, spellings or vocabulary for the same
 ### 3.4 Decks and unlocking
 - **Unit decks:** one per Tako Lako unit, its cards tagged by lesson. Cards unlock lesson by lesson as the learner moves forward.
 - **Class deck:** "This week's class" shows the current CSOB week's words and phrases.
-- **Verb deck:** all verb cards; a verb's cards unlock with the lesson in the table above, or earlier if the current CSOB week uses it.
+- **Verb deck:** all verb cards; a verb's cards unlock only when Tako Lako reaches that verb (the lesson in the table above, or the earlier lesson where the book first uses it), never earlier because of a CSOB week.
 - **My cards:** cards the learner adds from lookups or from Claude (Section 4.6).
 - Filters: by unit, by CSOB week, verbs only, problem words only.
 
