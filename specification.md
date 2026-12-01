@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.6 (1 Dec 2026): pictures on cards. Words a picture shows clearly carry an emoji, and get a third card, picture → type the Croatian (Section 4.2), asked for by the learner.
 Revision 4.5 (1 Dec 2026): each card shows its Tako Lako lesson, and earlier lessons are reinforced more (Section 4.1), asked for by the learner.
 Revision 4.4 (1 Dec 2026): CSOB follows Tako Lako. Every CSOB word, phrase and sentence opens at the Tako Lako lesson that teaches its topic or grammar, not at its class week, and the T1/T2/T3 version used is whichever matches Tako Lako, not the tier label (Sections 2, 3.2, 3.4), agreed by the learner.
 Revision 4.3 (1 Dec 2026): verb cards open only when Tako Lako reaches each verb, not earlier by CSOB week (Section 3.4), agreed by the learner.
@@ -120,9 +121,12 @@ The 23 present-tense verb sheets and the *Pregled* summary become about 190 card
 | Verb form | person + infinitive (*mi* + *piti*) | learner types the form; marked in code |
 | Fill-in sentence | a sentence with a gap | learner types the missing word; marked in code |
 | Sound pair | one of a close pair spoken (*č* / *ć*, *lj* / *l*) | learner taps which one they heard |
+| Picture (revision 4.6) | a picture only, no English | learner types the Croatian (dictionary form; for adjectives the feminine is accepted too); marked in code |
 | Say it aloud (optional, Section 4.10) | English, or a person + infinitive | learner says the Croatian; the words heard are marked in code |
 
 Each word card is tested both ways (recognition and production) as two linked cards, spaced apart.
+
+**Pictures (revision 4.6):** a word that a picture shows clearly (food, animals, objects, colours, numbers, weather, feelings, directions) carries a picture, and also gets a picture card linked to its other two. Pictures are Apple's built-in emoji, so there are no image files, nothing to download and they work offline; each emoji is used for one word only. The picture shows with the English prompt and after a recognition card is answered (not before, so it does not give the meaning away). Real images may come later, as small files kept in `tutor-data`, never Tako Lako's own pictures.
 
 ### 4.3 Marking and diacritics
 - Typed answers are marked **in code** against the card's answer and its accepted alternatives. A typed answer's rating is set from the result (wrong = Again); the learner can raise it to Hard or Good on a near miss.

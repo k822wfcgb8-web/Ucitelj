@@ -22,7 +22,8 @@ var Review = (function () {
     listening: 'Listen and type what you hear',
     verb: 'Verb form',
     fillin: 'Fill the gap',
-    soundpair: 'Sound pair'
+    soundpair: 'Sound pair',
+    picture: 'What is this in Croatian?'
   };
 
   // ---------- audio ----------
@@ -92,6 +93,9 @@ var Review = (function () {
     $('rate-hint').textContent = '';
     $('kind').textContent = KIND[c.type] || '';
     $('from-lesson').textContent = Cards.lessonLabel(c);
+    // Picture (emoji, spec 4.2 rev 4.6): shown with the English prompt and on picture cards;
+    // on recognition cards only after answering, so it does not give the meaning away.
+    $('pic').textContent = (c.type === 'production' || c.type === 'picture') ? (c.pic || '') : '';
     $('prompt').removeAttribute('lang');
     $('prompt-hint').textContent = '';
     $('note').textContent = '';
@@ -127,7 +131,11 @@ var Review = (function () {
       showSpeaker = false;
       autoplay = false;
       if (c.type === 'production') $('prompt').textContent = c.front;
-      else if (c.type === 'verb') {
+      else if (c.type === 'picture') {
+        $('prompt').textContent = '';
+        $('pic').textContent = c.pic || c.front;
+        $('prompt-hint').textContent = 'Type the Croatian word.';
+      } else if (c.type === 'verb') {
         $('prompt').textContent = c.front;
         $('prompt').setAttribute('lang', 'hr');
         $('prompt-hint').textContent = c.note || '';
@@ -270,6 +278,7 @@ var Review = (function () {
       $('answer').setAttribute('lang', 'hr');
     } else {
       v.textContent = ok ? '✓ Correct' : (o ? '✗ Not that one' : 'Here it is');
+      if (current.pic) $('pic').textContent = current.pic;
       $('answer').textContent = current.front + ' = ' + current.back;
       $('answer').removeAttribute('lang');
       spoken = current.speak || current.front;

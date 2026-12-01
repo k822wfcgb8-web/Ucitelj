@@ -182,7 +182,8 @@
       var main = document.createElement('span');
       main.className = 'ap-main';
       var front = c.type === 'listening' ? '🎧 (spoken only)' : c.front + (c.hint ? ' (' + c.hint + ')' : '');
-      main.textContent = front + '  →  ' + (c.type === 'fillin' && c.example ? c.example : c.back);
+      if (c.type === 'picture') front = (c.pic || c.front) + ' (picture)';
+      main.textContent = (c.pic && c.type !== 'picture' ? c.pic + '  ' : '') + front + '  →  ' + (c.type === 'fillin' && c.example ? c.example : c.back);
       body.appendChild(k);
       body.appendChild(main);
       if (c.alt && c.alt.length) { var al = document.createElement('span'); al.className = 'ap-note'; al.textContent = 'Also accepted: ' + c.alt.join(', '); body.appendChild(al); }

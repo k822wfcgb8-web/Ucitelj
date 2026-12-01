@@ -140,6 +140,8 @@ input[type=range] { padding: 0; }
 .kind { margin: 0; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
 .from-lesson { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .from-lesson:empty { display: none; }
+.pic { margin: 10px 0 0; font-size: 72px; line-height: 1.1; text-align: center; }
+.pic:empty { display: none; }
 .prompt { margin: 14px 0 6px; font-size: 32px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 button.speak { min-width: 110px; }
 #type-box input { font-size: 22px; text-align: center; margin-top: 12px; }
