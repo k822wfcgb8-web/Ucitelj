@@ -3,6 +3,8 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.4 (1 Dec 2026): CSOB follows Tako Lako. Every CSOB word, phrase and sentence opens at the Tako Lako lesson that teaches its topic or grammar, not at its class week, and the T1/T2/T3 version used is whichever matches Tako Lako, not the tier label (Sections 2, 3.2, 3.4), agreed by the learner.
+
 Revision 4.3 (1 Dec 2026): verb cards open only when Tako Lako reaches each verb, not earlier by CSOB week (Section 3.4), agreed by the learner.
 Revision 4.2 (1 Dec 2026): recognition cards are answered by picking the meaning from four instead of self-rating (Section 4.2), agreed by the learner.
 Revision 4.1 (30 Nov 2026): the key check matches real-looking keys, not the bare prefixes (Section 7.4), agreed by the learner.
@@ -47,7 +49,7 @@ Prevoditelj, the separate translator app, is user-driven: you type and it transl
 
 - **Single learner:** no profile picker. The app opens on today's reviews.
 - **Where they are:** the learner sets the current Tako Lako lesson and the current CSOB week in Settings. Cards up to that point unlock (Section 3.4). This replaces the placement check.
-- **Level:** CSOB T1 cards are on by default. T2 and T3 "stretch" cards are off until the learner switches them on, per week or for all weeks.
+- **Level:** the learner does not choose CSOB tiers. When decks are prepared, Claude compares the T1, T2 and T3 versions of each CSOB item and uses the one that matches what Tako Lako has taught by then (revision 4.4). The CSOB week setting no longer unlocks anything; it is kept only to show which class week the learner is in.
 - **Across devices:** progress syncs automatically (Section 6). The Claude API key and GitHub token stay on each device and are never synced. They are typed once per device in the installed app.
 
 ---
@@ -62,9 +64,7 @@ Prevoditelj, the separate translator app, is user-driven: you type and it transl
 ### 3.2 How CSOB lines up with Tako Lako
 Tako Lako adds one grammar point at a time. CSOB loops through a theme a week and reaches most cases within one school year. For CSOB weeks 1–6 the two line up closely (Tako Lako Units 1–2). From week 7 CSOB runs ahead: for example, week 7's *bez* + genitive is Tako Lako Unit 8.
 
-So each CSOB week is split:
-- **Words and phrases** unlock as soon as the learner reaches that CSOB week. They are tagged "from class".
-- **Grammar cards** are filed under the Tako Lako unit that teaches that grammar and unlock with it.
+So CSOB follows Tako Lako (revision 4.4): every CSOB word, phrase and grammar card is filed under the Tako Lako lesson that teaches its topic or grammar, and unlocks with that lesson, never earlier because of the class week. Cards keep a "from class" source line naming the CSOB week. Items Tako Lako never teaches are filed at the closest matching lesson, or left out and listed on the approval screen.
 
 The starting map (CSOB weeks 1–18, Sept 2026 to May 2027) is below. Lesson numbers marked * are approximate and are confirmed when each unit's deck is prepared.
 
@@ -88,7 +88,7 @@ If Tako Lako and CSOB give different forms, spellings or vocabulary for the same
 
 ### 3.4 Decks and unlocking
 - **Unit decks:** one per Tako Lako unit, its cards tagged by lesson. Cards unlock lesson by lesson as the learner moves forward.
-- **Class deck:** "This week's class" shows the current CSOB week's words and phrases.
+- **Class deck:** the CSOB words and phrases, each unlocking with its Tako Lako lesson (Section 3.2).
 - **Verb deck:** all verb cards; a verb's cards unlock only when Tako Lako reaches that verb (the lesson in the table above, or the earlier lesson where the book first uses it), never earlier because of a CSOB week.
 - **My cards:** cards the learner adds from lookups or from Claude (Section 4.6).
 - Filters: by unit, by CSOB week, verbs only, problem words only.
