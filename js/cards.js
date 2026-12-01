@@ -98,6 +98,9 @@ var Cards = (function () {
     var base = Math.max(extraToday(now), today(now).newDone - settings().newPerDay);
     Store.set('extra', { day: dayKey(now), n: base + n });
   }
+  // New cards that could still come today: unlocked, never started, and not the other side
+  // of a word already seen today (those wait until tomorrow).
+  function availableNew(now) { return buildQueue(now, true).fresh.length; }
   // Unlocked cards never started.
   function notStarted() {
     var st = states();
@@ -106,12 +109,13 @@ var Cards = (function () {
 
   // ---------- the queue ----------
   // Due reviews first, then new cards up to the daily limit. Learning cards come back when due.
-  function buildQueue(now) {
+  // noLimit: ignore the daily new limit (used to count the new cards that could come today).
+  function buildQueue(now, noLimit) {
     var st = states();
     var t = today(now);
     var end = endOfDay(now);
     var reviews = [], learning = [], fresh = [];
-    var newLeft = Math.max(0, settings().newPerDay + extraToday(now) - t.newDone);
+    var newLeft = noLimit ? Infinity : Math.max(0, settings().newPerDay + extraToday(now) - t.newDone);
     var pairsUsed = {};
     t.pairsSeen.forEach(function (p) { pairsUsed[p] = true; });
 
@@ -322,7 +326,7 @@ var Cards = (function () {
   }
 
   return {
-    settings: settings, saveSetting: saveSetting, aimFor: aimFor, lessonLabel: lessonLabel, nextNew: nextNew,
+    settings: settings, saveSetting: saveSetting, aimFor: aimFor, lessonLabel: lessonLabel, nextNew: nextNew, availableNew: availableNew,
     loadDecks: loadDecks, card: card, allCards: allCards, studyCards: studyCards, deckCards: deckCards,
     poolDecks: poolDecks, stateOf: stateOf, today: today, buildQueue: buildQueue, next: next, counts: counts,
     answer: answer, overview: overview, resetDeck: resetDeck, endOfDay: endOfDay,

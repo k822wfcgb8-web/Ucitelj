@@ -64,7 +64,8 @@
     var any = c.reviews + c.fresh + dueLearning > 0;
     $('start').disabled = !any;
     // When today's cards are done, offer more new cards instead of a greyed-out button alone.
-    var left = Cards.notStarted();
+    var left = Cards.availableNew(now);
+    var waiting = Cards.notStarted() - left;   // other sides of words seen today
     $('more').hidden = any || left === 0;
     $('more').textContent = 'Study more: ' + Math.min(5, left) + ' new ' + (Math.min(5, left) === 1 ? 'card' : 'cards');
     var t = Cards.today(now);
@@ -76,6 +77,9 @@
         msg.push('All done for now. Cards you are learning come back in ' + FSRS.describeDelay(first - now) + '.');
       } else msg.push('All done for today. Come back tomorrow.');
       if (left > 0) msg.push('Want more? ' + left + (left === 1 ? ' new card is' : ' new cards are') + ' open in your lessons.');
+      else if (waiting > 0) msg.push('The ' + waiting + ' new ' + (waiting === 1 ? 'card' : 'cards') + ' left in your lessons ' +
+        (waiting === 1 ? 'is the other side of a word' : 'are the other sides of words') + ' you saw today, so ' +
+        (waiting === 1 ? 'it comes' : 'they come') + ' tomorrow. For new words now, move your lesson forward in Settings.');
       else if (!c.learning) msg.push('Every open card has been started. Move your lesson forward in Settings to open more.');
     }
     $('h-status').textContent = msg.join(' ');
