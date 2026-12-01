@@ -22,6 +22,7 @@ Current stage: **Phase 2, sync and first decks.** The real class decks live in t
 
 ## Version history
 
+- **0.2.4** (1 Dec 2026): The app icon now shows the name Učitelj under the checkerboard. The icons are drawn by scripts/make_icons.py.
 - **0.2.3** (1 Dec 2026): Fixed "Study more" needing several taps on a device after extra cards were studied on another device that day (one tap now always opens 5 more).
 - **0.2.2** (1 Dec 2026): The sync line now says how many answers were sent after a session (they were sent before, but the message only said "Synced"), and says "nothing new to send or get" when there is nothing to do.
 - **0.2.1** (1 Dec 2026): Each card shows the Tako Lako lesson it comes from (and the CSOB week for class cards). Earlier lessons are held on to harder: Unit 1 cards aim for 95% remembered (normal is 90%), easing off by 1% a unit, and words forgotten twice or more aim 2% higher, so they come back sooner.
