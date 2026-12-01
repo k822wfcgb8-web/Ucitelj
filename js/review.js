@@ -1,0 +1,316 @@
+// review.js: the review screen. Shows one card at a time, marks typed answers,
+// and saves the rating. All card text is shown with textContent.
+var Review = (function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+  function show(el, on) { el.hidden = !on; }
+
+  var queue = null;
+  var current = null;     // the card on screen
+  var spoken = '';        // the Croatian to play for this card right now
+  var started = 0;        // when this card appeared
+  var result = null;      // { how, given, correct }
+  var suggested = 0;      // the rating picked for the learner
+  var lastId = null;
+  var onFinish = null;
+  var session = { count: 0, correct: 0 };
+
+  var KIND = {
+    recognition: 'Word: what does it mean?',
+    production: 'Say it in Croatian',
+    listening: 'Listen and type what you hear',
+    verb: 'Verb form',
+    fillin: 'Fill the gap',
+    soundpair: 'Sound pair'
+  };
+
+  // ---------- audio ----------
+  function play(slow) {
+    if (!spoken) return;
+    var rate = Cards.settings().rate;
+    Speak.say(spoken, { rate: slow ? Math.max(0.4, rate * 0.65) : rate });
+  }
+  ['hear', 'hear2'].forEach(function (id) { $(id).addEventListener('click', function () { play(false); }); });
+  ['slower', 'slower2'].forEach(function (id) { $(id).addEventListener('click', function () { play(true); }); });
+
+  // ---------- helper keys: insert č ć š ž đ without closing the keyboard ----------
+  function insert(ch) {
+    var inp = $('typed');
+    var s = inp.selectionStart === null ? inp.value.length : inp.selectionStart;
+    var e = inp.selectionEnd === null ? inp.value.length : inp.selectionEnd;
+    inp.value = inp.value.slice(0, s) + ch + inp.value.slice(e);
+    inp.setSelectionRange(s + ch.length, s + ch.length);
+    inp.focus();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#keys .key'), function (b) {
+    b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); insert(b.dataset.ch); });
+    b.addEventListener('click', function (ev) { if (ev.detail === 0) insert(b.dataset.ch); }); // keyboard use
+  });
+
+  // ---------- start / stop ----------
+  function start(done) {
+    onFinish = done;
+    queue = Cards.buildQueue(Date.now());
+    session = { count: 0, correct: 0, started: Date.now() };
+    lastId = null;
+    nextCard();
+  }
+
+  function finish(nextAt) {
+    Speak.stop();
+    current = null;
+    if (onFinish) onFinish(session, nextAt);
+  }
+
+  $('end').addEventListener('click', function () { finish(null); });
+
+  function updateCounts() {
+    var c = Cards.counts(queue);
+    $('r-new').textContent = c.fresh;
+    $('r-learning').textContent = c.learning;
+    $('r-reviews').textContent = c.reviews;
+  }
+
+  // ---------- show a card ----------
+  function nextCard() {
+    var n = Cards.next(queue, Date.now(), lastId);
+    updateCounts();
+    if (n.done) { finish(n.nextAt); return; }
+    current = n.card;
+    result = null;
+    started = Date.now();
+    render(current);
+  }
+
+  function render(c) {
+    show($('result'), false);
+    show($('rates'), false);
+    show($('diff'), false);
+    show($('type-box'), false);
+    show($('show-box'), false);
+    show($('pick-box'), false);
+    $('rate-hint').textContent = '';
+    $('kind').textContent = KIND[c.type] || '';
+    $('prompt').removeAttribute('lang');
+    $('prompt-hint').textContent = '';
+    $('note').textContent = '';
+    $('answer').textContent = '';
+    spoken = c.speak || '';
+
+    var showSpeaker = true;
+    var autoplay = Cards.settings().autoplay;
+
+    if (c.type === 'recognition') {
+      $('prompt').textContent = c.front;
+      $('prompt').setAttribute('lang', 'hr');
+      show($('show-box'), true);
+      $('show').focus();
+    } else if (c.type === 'listening') {
+      $('prompt').textContent = '🎧';
+      $('prompt-hint').textContent = 'Type what you hear. Play it as often as you like.';
+      autoplay = true;
+      openTyping();
+    } else if (c.type === 'soundpair') {
+      var opts = (c.options || []).slice();
+      spoken = opts[Math.floor(Math.random() * opts.length)] || '';
+      c._heard = spoken;
+      $('prompt').textContent = '🎧';
+      $('prompt-hint').textContent = 'Which one did you hear?';
+      var box = $('pick-box');
+      while (box.firstChild) box.removeChild(box.firstChild);
+      opts.forEach(function (o) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pick';
+        b.setAttribute('lang', 'hr');
+        b.textContent = o;
+        b.addEventListener('click', function () { picked(o); });
+        box.appendChild(b);
+      });
+      show(box, true);
+      autoplay = true;
+    } else {
+      // production, verb, fillin: nothing Croatian is played until the answer is shown
+      showSpeaker = false;
+      autoplay = false;
+      if (c.type === 'production') $('prompt').textContent = c.front;
+      else if (c.type === 'verb') {
+        $('prompt').textContent = c.front;
+        $('prompt').setAttribute('lang', 'hr');
+        $('prompt-hint').textContent = c.note || '';
+      } else {
+        $('prompt').textContent = c.front;
+        $('prompt').setAttribute('lang', 'hr');
+        $('prompt-hint').textContent = c.hint ? '(' + c.hint + ')' : '';
+      }
+      openTyping();
+    }
+    show($('hear'), showSpeaker);
+    show($('slower'), showSpeaker);
+    if (autoplay) play(false);
+  }
+
+  function openTyping() {
+    var inp = $('typed');
+    inp.value = '';
+    inp.disabled = false;
+    show($('type-box'), true);
+    show($('check'), true);
+    show($('keys'), true);
+    show($('key-hint'), true);
+    inp.focus();
+  }
+
+  // ---------- answering ----------
+  // Once answered, hide the typing helpers and the top speaker buttons (the result has its own).
+  function tidy() {
+    show($('keys'), false);
+    show($('key-hint'), false);
+    show($('hear'), false);
+    show($('slower'), false);
+  }
+
+  $('show').addEventListener('click', function () {
+    if (!current || result) return;
+    result = { how: 'self' };
+    tidy();
+    show($('show-box'), false);
+    $('answer').textContent = current.back;
+    $('answer').removeAttribute('lang');
+    $('note').textContent = current.note || '';
+    show($('result'), true);
+    $('verdict').textContent = '';
+    showRates(FSRS.GOOD, [1, 2, 3, 4], 'How well did you know it?');
+  });
+
+  $('check').addEventListener('click', checkTyped);
+  $('typed').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); checkTyped(); }
+  });
+
+  function checkTyped() {
+    if (!current || result) return;
+    var inp = $('typed');
+    var answers = [current.back].concat(current.alt || []);
+    var m = Marking.mark(inp.value, answers);
+    result = { how: 'typed', given: inp.value, correct: m.correct };
+    tidy();
+    inp.disabled = true;
+    show($('check'), false);
+
+    var v = $('verdict');
+    v.className = 'verdict ' + (m.correct ? 'pass' : 'fail');
+    if (m.correct) v.textContent = '✓ Correct';
+    else if (!m.typed) v.textContent = '✗ No answer';
+    else if (m.diacriticsOnly) v.textContent = '✗ Almost: check the marked letters (č ć š ž đ count)';
+    else if (m.nearMiss) v.textContent = '✗ Close, but not quite';
+    else v.textContent = '✗ Not quite';
+
+    if (!m.correct && m.typed) drawDiff(m.ops);
+    $('answer').textContent = current.type === 'fillin' ? (current.example || current.back) : current.back;
+    $('answer').setAttribute('lang', 'hr');
+    $('note').textContent = current.type === 'verb' ? '' : (current.note || '');
+    spoken = current.speak || current.back;
+    show($('hear2'), true); show($('slower2'), true);
+    show($('result'), true);
+    if (Cards.settings().autoplay) play(false);
+
+    if (m.correct) showRates(FSRS.GOOD, [2, 3, 4], '');
+    else if (m.nearMiss) showRates(FSRS.AGAIN, [1, 2, 3], 'Wrong counts as Again. On a near miss you may choose Hard or Good.');
+    else showRates(FSRS.AGAIN, [1], '');
+  }
+
+  function picked(o) {
+    if (!current || result) return;
+    var ok = o === current._heard;
+    result = { how: 'tapped', given: o, correct: ok };
+    tidy();
+    Array.prototype.forEach.call($('pick-box').children, function (b) {
+      b.disabled = true;
+      if (b.textContent === current._heard) b.classList.add('right');
+      else if (b.textContent === o) b.classList.add('wrong');
+    });
+    var v = $('verdict');
+    v.className = 'verdict ' + (ok ? 'pass' : 'fail');
+    v.textContent = ok ? '✓ Correct' : '✗ It was the other one';
+    $('answer').textContent = 'You heard: ' + current._heard;
+    $('note').textContent = current.note || '';
+    show($('result'), true);
+    if (ok) showRates(FSRS.GOOD, [2, 3, 4], '');
+    else showRates(FSRS.AGAIN, [1], '');
+  }
+
+  // Letter by letter: what was typed (mistakes marked) and the answer (missed letters marked).
+  function drawDiff(ops) {
+    var t = $('diff-typed'), w = $('diff-want');
+    while (t.firstChild) t.removeChild(t.firstChild);
+    while (w.firstChild) w.removeChild(w.firstChild);
+    ops.forEach(function (o) {
+      if (o.op === 'match') { add(t, o.typed, 'ok'); add(w, o.want, ''); }
+      else if (o.op === 'sub') {
+        var dia = Marking.isDiacritic(o.want) || Marking.isDiacritic(o.typed);
+        add(t, o.typed, dia ? 'bad dia' : 'bad');
+        add(w, o.want, dia ? 'want dia' : 'want');
+      }
+      else if (o.op === 'extra') add(t, o.typed, 'extra');
+      else add(w, o.want, Marking.isDiacritic(o.want) ? 'want dia' : 'want');
+    });
+    show($('diff'), true);
+  }
+  function add(parent, ch, cls) {
+    var s = document.createElement('span');
+    s.textContent = ch === ' ' ? ' ' : ch;
+    if (cls) s.className = cls;
+    parent.appendChild(s);
+  }
+
+  // ---------- rating ----------
+  var rateButtons = Array.prototype.slice.call(document.querySelectorAll('#rates .rate'));
+  function showRates(pick, allowed, hint) {
+    suggested = pick;
+    var pv = FSRS.preview(Cards.stateOf(current.id), Date.now());
+    rateButtons.forEach(function (b) {
+      var g = Number(b.dataset.g);
+      b.hidden = allowed.indexOf(g) < 0;
+      b.classList.toggle('picked', g === pick);
+      b.querySelector('small').textContent = FSRS.describeDelay(pv[g].due - Date.now());
+    });
+    $('rate-hint').textContent = hint || '';
+    show($('rates'), true);
+    var p = rateButtons[pick - 1];
+    if (p && !p.hidden) p.focus();
+  }
+  rateButtons.forEach(function (b) {
+    b.addEventListener('click', function () { rate(Number(b.dataset.g)); });
+  });
+
+  function rate(g) {
+    if (!current || !result) return;
+    var info = result;
+    info.ms = Date.now() - started;
+    Cards.answer(queue, current, g, info, Date.now());
+    session.count += 1;
+    if (g > FSRS.AGAIN) session.correct += 1;
+    lastId = current.id;
+    nextCard();
+  }
+
+  // Mac keyboard: space shows the answer, 1–4 rate, Enter takes the suggested rating.
+  document.addEventListener('keydown', function (ev) {
+    if (!current || $('review').hidden) return;
+    if (ev.target && ev.target.id === 'typed' && !result) return;
+    if (!result && current.type === 'recognition' && (ev.key === ' ' || ev.key === 'Enter')) {
+      ev.preventDefault(); $('show').click(); return;
+    }
+    if (!result) return;
+    if (/^[1-4]$/.test(ev.key)) {
+      var b = rateButtons[Number(ev.key) - 1];
+      if (b && !b.hidden) { ev.preventDefault(); rate(Number(ev.key)); }
+    } else if (ev.key === 'Enter' && ev.target === document.body) {
+      ev.preventDefault(); rate(suggested);
+    }
+  });
+
+  return { start: start, finish: finish };
+})();

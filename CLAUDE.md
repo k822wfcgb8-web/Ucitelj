@@ -27,7 +27,9 @@ The learner is the product owner and a beginner programmer. Explain decisions in
 - `index.html` carries a Content Security Policy allowing connections only to `api.anthropic.com` and `api.github.com`, and only the app's own scripts.
 - `js/speak.js` and `js/listen.js` are the only files that touch Safari's speech features.
 - Model IDs and prices live in the one table in `js/claude.js`.
-- Every change: raise the version in `js/version.js` (shown under the app name) and add a line to the README version history.
+- Every change: raise the version in `js/version.js` (shown under the app name) and add a line to the README version history. The offline copy in `sw.js` is named after that version, so raising it updates every device; add any new file the app needs to the list in `sw.js`.
+- Typed answers are marked in `js/marking.js`, in code, never by Claude. Diacritics are strict.
+- Deck text (sample or real) is data: show it with `textContent`. The sample deck holds practice words only, never class text.
 - Generated files are rebuilt by their script, never hand-edited.
 
 ## Croatian

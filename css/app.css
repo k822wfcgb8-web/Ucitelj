@@ -105,3 +105,62 @@ button:disabled { opacity: 0.45; cursor: default; }
 .meter-peak { position: absolute; top: 0; bottom: 0; width: 3px; left: 0; background: var(--text); opacity: 0.6; }
 @keyframes flash { from { background: rgba(46, 157, 79, 0.35); } to { background: transparent; } }
 .flash { animation: flash 1.2s ease-out; border-radius: 8px; }
+
+/* ---------- Phase 1: the flashcard app ---------- */
+[hidden] { display: none !important; }
+a { color: var(--accent); }
+a.button {
+  display: inline-block; text-decoration: none; font-size: 16px; padding: 10px 14px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); min-height: 44px;
+}
+.badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 9px; background: var(--warn); color: var(--card); font-size: 13px; }
+.banner { max-width: 760px; margin: 8px auto 0; padding: 8px 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.center { justify-content: center; text-align: center; }
+.small { font-size: 13px; }
+button.big { width: 100%; font-size: 18px; min-height: 52px; margin-top: 10px; }
+.c-new { color: #1f5fbf; }
+.c-learn { color: #b3261e; }
+.c-review { color: #1d7a3a; }
+@media (prefers-color-scheme: dark) {
+  .c-new { color: #8fb4ff; }
+  .c-learn { color: #ff8a80; }
+  .c-review { color: #5cc27d; }
+}
+.tally { display: flex; justify-content: space-around; text-align: center; margin: 6px 0 4px; }
+.tally .num { display: block; font-size: 34px; font-weight: 700; line-height: 1.1; }
+.tally .lbl { color: var(--muted); font-size: 14px; }
+label.check { display: flex; gap: 10px; align-items: center; color: var(--text); }
+label.check input { width: auto; margin: 0; }
+input[type=range] { padding: 0; }
+
+.rev-top { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.counts { font-size: 15px; }
+.counts b { font-size: 19px; }
+.flash-card { text-align: center; padding: 20px 16px; }
+.kind { margin: 0; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
+.prompt { margin: 14px 0 6px; font-size: 32px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+button.speak { min-width: 110px; }
+#type-box input { font-size: 22px; text-align: center; margin-top: 12px; }
+.keys { display: flex; justify-content: center; gap: 8px; margin: 10px 0 2px; }
+.key { min-width: 48px; font-size: 22px; padding: 6px 0; }
+.pick { min-width: 110px; font-size: 26px; padding: 12px 18px; }
+.pick.right { border-color: var(--ok); color: var(--ok); border-width: 2px; opacity: 1; }
+.pick.wrong { border-color: var(--bad); color: var(--bad); border-width: 2px; opacity: 1; }
+.verdict { font-size: 19px; font-weight: 600; margin: 14px 0 6px; }
+.answer { font-size: 26px; font-weight: 600; margin: 8px 0; overflow-wrap: anywhere; }
+.note { color: var(--muted); margin: 6px 0 0; white-space: pre-line; }
+.diff { display: inline-block; text-align: left; background: var(--bg); border-radius: 10px; padding: 6px 12px; margin: 6px 0; }
+.diff p { margin: 4px 0; }
+.dlbl { display: inline-block; width: 6.5em; color: var(--muted); font-size: 14px; }
+.dline { font: 22px/1.3 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; }
+.dline .ok { color: var(--ok); }
+.dline .bad, .dline .extra { color: var(--bad); text-decoration: underline wavy; }
+.dline .extra { text-decoration: line-through; }
+.dline .want { color: var(--accent); font-weight: 700; background: rgba(23, 43, 99, 0.12); border-radius: 3px; }
+.dline .dia { background: rgba(224, 168, 0, 0.35); border-radius: 3px; }
+.rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; margin: 12px 0 4px; }
+.rate { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; }
+.rate small { color: var(--muted); font-size: 13px; }
+.rate.r1 { border-color: var(--bad); }
+.rate.r3 { border-color: var(--ok); }
+.rate.picked { border-width: 3px; }

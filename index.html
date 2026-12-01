@@ -18,111 +18,149 @@
 <body>
 <header class="top">
   <h1>Učitelj</h1>
-  <p class="version" id="version"></p>
-  <p class="sub">Phase 0 checks. Running as: <strong id="mode">…</strong></p>
+  <p class="version"><span id="version"></span> <span id="offline" class="badge" hidden>Offline: reviews still work</span></p>
 </header>
 
+<div id="update" class="banner" hidden>
+  <span>A new version is ready.</span>
+  <button type="button" id="update-go" class="primary">Reload</button>
+</div>
+
 <main>
-  <section class="card" id="sec-device">
-    <h2>1. This device</h2>
-    <label>Device name
-      <select id="device-name">
-        <option value="">Choose…</option>
-        <option value="mac">Mac</option>
-        <option value="ipad">iPad</option>
-        <option value="iphone">iPhone</option>
-      </select>
-    </label>
-    <p class="hint">Results below are kept separately for the Safari tab and the installed app, so run the page both ways.</p>
-  </section>
-
-  <section class="card" id="sec-voice">
-    <h2>2. Croatian voice</h2>
-    <p id="voice-status" class="status">Looking for voices…</p>
-    <div class="row">
-      <button type="button" id="voice-play">▶ Play “Dobar dan, kako ste?”</button>
-      <button type="button" id="voice-slow">▶ Slower</button>
-    </div>
-    <p class="hint">Did it sound like a Croatian voice?</p>
-    <div class="row">
-      <button type="button" class="ok" data-voice="pass">Yes, Croatian</button>
-      <button type="button" class="bad" data-voice="fail">No / silent / English</button>
-    </div>
-    <p id="voice-result" class="result"></p>
-  </section>
-
-  <section class="card" id="sec-listen">
-    <h2>3. Croatian speech recognition</h2>
-    <p id="listen-status" class="status">Checking…</p>
-    <div class="say">
-      <p class="say-n" id="say-n"></p>
-      <p class="say-word" id="say-word" lang="hr"></p>
-      <div class="row">
-        <button type="button" id="say-hear">▶ Hear it first</button>
-        <button type="button" id="say-go" class="primary">🎤 Say it now</button>
-        <button type="button" id="say-skip">Skip</button>
+  <!-- ========== Home ========== -->
+  <section id="home" class="screen">
+    <div class="card">
+      <h2>Today</h2>
+      <div class="tally">
+        <div><span class="num c-review" id="h-reviews">0</span><span class="lbl">to review</span></div>
+        <div><span class="num c-learn" id="h-learning">0</span><span class="lbl">learning</span></div>
+        <div><span class="num c-new" id="h-new">0</span><span class="lbl">new</span></div>
       </div>
-      <p class="heard" id="say-heard"></p>
-      <p class="miclog" id="mic-log"></p>
+      <button type="button" id="start" class="primary big">Start review</button>
+      <p class="hint" id="h-status"></p>
     </div>
-    <div class="meter-box">
-      <p class="hint">Sound meter: tap the button and talk. The bar should jump when you speak.</p>
-      <div class="meter" id="meter"><div class="meter-fill" id="meter-fill"></div><div class="meter-peak" id="meter-peak"></div></div>
-      <div class="row">
-        <button type="button" id="meter-go">🎚 Test microphone level (5 seconds)</button>
+    <div class="card">
+      <h2 id="deck-title">Deck</h2>
+      <p class="hint" id="deck-about"></p>
+      <p id="deck-stats"></p>
+    </div>
+    <div class="row">
+      <button type="button" id="open-settings">⚙︎ Settings</button>
+    </div>
+  </section>
+
+  <!-- ========== Review ========== -->
+  <section id="review" class="screen" hidden>
+    <div class="rev-top">
+      <button type="button" id="end">✕ End session</button>
+      <span class="counts"><span class="c-new"><b id="r-new">0</b> new</span> · <span class="c-learn"><b id="r-learning">0</b> learning</span> · <span class="c-review"><b id="r-reviews">0</b> review</span></span>
+    </div>
+
+    <div class="card flash-card" id="card">
+      <p class="kind" id="kind"></p>
+      <p class="prompt" id="prompt"></p>
+      <p class="hint center" id="prompt-hint"></p>
+      <div class="row center">
+        <button type="button" id="hear" class="speak">🔊 Hear it</button>
+        <button type="button" id="slower" class="speak">🐢 Slower</button>
       </div>
-      <p class="result" id="meter-result"></p>
+
+      <!-- typed answers -->
+      <div id="type-box" hidden>
+        <input id="typed" lang="hr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Type the Croatian">
+        <div class="keys" id="keys">
+          <button type="button" class="key" data-ch="č">č</button>
+          <button type="button" class="key" data-ch="ć">ć</button>
+          <button type="button" class="key" data-ch="š">š</button>
+          <button type="button" class="key" data-ch="ž">ž</button>
+          <button type="button" class="key" data-ch="đ">đ</button>
+        </div>
+        <p class="hint small" id="key-hint">Or on the keyboard: touch and hold c, s, z or d (on the Mac, hold the key down) and pick the letter. A Croatian keyboard has them all.</p>
+        <button type="button" id="check" class="primary big">Check</button>
+      </div>
+
+      <!-- recognition: show the answer -->
+      <div id="show-box" hidden>
+        <button type="button" id="show" class="primary big">Show answer</button>
+      </div>
+
+      <!-- sound pair: tap one -->
+      <div id="pick-box" class="row center" hidden></div>
+
+      <!-- result -->
+      <div id="result" hidden>
+        <p class="verdict" id="verdict"></p>
+        <div id="diff" class="diff" hidden>
+          <p><span class="dlbl">You typed</span> <span id="diff-typed" class="dline" lang="hr"></span></p>
+          <p><span class="dlbl">Answer</span> <span id="diff-want" class="dline" lang="hr"></span></p>
+        </div>
+        <p class="answer" id="answer"></p>
+        <div class="row center">
+          <button type="button" id="hear2" class="speak">🔊 Hear it</button>
+          <button type="button" id="slower2" class="speak">🐢 Slower</button>
+        </div>
+        <p class="note" id="note"></p>
+      </div>
     </div>
-    <ol class="words" id="words"></ol>
-    <p id="listen-score" class="result"></p>
-    <div class="row">
-      <button type="button" id="listen-reset">↺ Reset microphone</button>
+
+    <div id="rates" class="rates" hidden>
+      <button type="button" data-g="1" class="rate r1"><b>Again</b><small></small></button>
+      <button type="button" data-g="2" class="rate r2"><b>Hard</b><small></small></button>
+      <button type="button" data-g="3" class="rate r3"><b>Good</b><small></small></button>
+      <button type="button" data-g="4" class="rate r4"><b>Easy</b><small></small></button>
     </div>
-    <p class="result" id="reset-msg"></p>
-    <div class="row">
-      <button type="button" id="listen-restart">Start the 20 again</button>
+    <p class="hint center" id="rate-hint"></p>
+  </section>
+
+  <!-- ========== Session done ========== -->
+  <section id="done" class="screen" hidden>
+    <div class="card">
+      <h2 id="done-title">Done for now</h2>
+      <p id="done-text"></p>
+      <button type="button" id="done-home" class="primary big">Back to Today</button>
     </div>
   </section>
 
-  <section class="card" id="sec-storage">
-    <h2>4. Saved data survives a restart</h2>
-    <p id="storage-status" class="status"></p>
-    <p class="hint">Close the app completely (or restart the device), open it again, and this count should go up by one.</p>
-  </section>
+  <!-- ========== Settings ========== -->
+  <section id="settings" class="screen" hidden>
+    <div class="row"><button type="button" class="back">← Back</button></div>
 
-  <section class="card" id="sec-github">
-    <h2>5. Private tutor-data repo</h2>
-    <label>GitHub account name <input id="gh-owner" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Your GitHub user name"></label>
-    <label>Repo name <input id="gh-repo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="tutor-data"></label>
-    <label>Fine-grained token <input id="gh-token" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your token here"></label>
-    <div class="row">
-      <button type="button" id="gh-test" class="primary">Test write and read</button>
+    <div class="card">
+      <h2>Reviews</h2>
+      <label>New cards per day
+        <input id="s-new" type="number" min="0" max="100" step="1" inputmode="numeric">
+      </label>
     </div>
-    <p id="gh-result" class="result"></p>
-  </section>
 
-  <section class="card" id="sec-claude">
-    <h2>6. Claude from the browser</h2>
-    <label>Claude API key <input id="claude-key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your key here"></label>
-    <div class="row">
-      <button type="button" id="claude-test" class="primary">Ask Claude a tiny question</button>
-      <button type="button" id="csp-test">Check the safety lock</button>
+    <div class="card">
+      <h2>Voice</h2>
+      <p id="s-voice" class="status"></p>
+      <label>Speaking speed <span id="s-rate-val"></span>
+        <input id="s-rate" type="range" min="0.5" max="1.3" step="0.1">
+      </label>
+      <label class="check"><input id="s-auto" type="checkbox"> Play Croatian automatically on each card</label>
+      <div class="row"><button type="button" id="s-voice-test">🔊 Test: “Dobar dan, kako ste?”</button></div>
     </div>
-    <p id="claude-result" class="result"></p>
-    <p id="claude-reply" class="reply" lang="hr"></p>
-    <p id="csp-result" class="result"></p>
-  </section>
 
-  <section class="card" id="sec-summary">
-    <h2>7. Results</h2>
-    <pre id="summary" class="summary"></pre>
-    <div class="row">
-      <button type="button" id="copy-results">Copy results</button>
-      <button type="button" id="save-results">Save results to tutor-data</button>
+    <div class="card">
+      <h2>Install and offline</h2>
+      <p id="s-mode" class="status"></p>
+      <p class="hint">iPhone and iPad: in Safari, tap Share, then Add to Home Screen. Mac: in Safari, choose File, then Add to Dock. Once opened, the app works without internet.</p>
+      <p id="s-offline" class="status"></p>
+      <p id="s-storage" class="status"></p>
     </div>
-    <p id="results-msg" class="result"></p>
-    <div class="row">
-      <button type="button" id="forget-keys" class="bad">Forget the key and token on this device</button>
+
+    <div class="card">
+      <h2>Sample deck</h2>
+      <p class="hint">Starts every sample card again as new. Only this device is affected.</p>
+      <div class="row"><button type="button" id="s-reset" class="bad">Start the sample deck again</button></div>
+      <p id="s-reset-msg" class="result"></p>
+    </div>
+
+    <div class="card">
+      <h2>Device checks</h2>
+      <p class="hint">The Phase 0 test page: voice, speech recognition, tutor-data and Claude.</p>
+      <div class="row"><a class="button" href="checks.html">Open device checks</a></div>
     </div>
   </section>
 </main>
@@ -130,9 +168,11 @@
 <script src="js/version.js"></script>
 <script src="js/store.js"></script>
 <script src="js/speak.js"></script>
-<script src="js/listen.js"></script>
-<script src="js/sync.js"></script>
-<script src="js/claude.js"></script>
-<script src="js/checks.js"></script>
+<script src="js/fsrs.js"></script>
+<script src="js/marking.js"></script>
+<script src="decks/sample.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/review.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

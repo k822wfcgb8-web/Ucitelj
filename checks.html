@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.anthropic.com https://api.github.com; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Učitelj">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#172b63">
+<title>Učitelj device checks</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>Učitelj</h1>
+  <p class="version" id="version"></p>
+  <p class="sub">Device checks (the Phase 0 test page). Running as: <strong id="mode">…</strong></p>
+  <p class="sub"><a href="./">← Back to the flashcards</a></p>
+</header>
+
+<main>
+  <section class="card" id="sec-device">
+    <h2>1. This device</h2>
+    <label>Device name
+      <select id="device-name">
+        <option value="">Choose…</option>
+        <option value="mac">Mac</option>
+        <option value="ipad">iPad</option>
+        <option value="iphone">iPhone</option>
+      </select>
+    </label>
+    <p class="hint">Results below are kept separately for the Safari tab and the installed app, so run the page both ways.</p>
+  </section>
+
+  <section class="card" id="sec-voice">
+    <h2>2. Croatian voice</h2>
+    <p id="voice-status" class="status">Looking for voices…</p>
+    <div class="row">
+      <button type="button" id="voice-play">▶ Play “Dobar dan, kako ste?”</button>
+      <button type="button" id="voice-slow">▶ Slower</button>
+    </div>
+    <p class="hint">Did it sound like a Croatian voice?</p>
+    <div class="row">
+      <button type="button" class="ok" data-voice="pass">Yes, Croatian</button>
+      <button type="button" class="bad" data-voice="fail">No / silent / English</button>
+    </div>
+    <p id="voice-result" class="result"></p>
+  </section>
+
+  <section class="card" id="sec-listen">
+    <h2>3. Croatian speech recognition</h2>
+    <p id="listen-status" class="status">Checking…</p>
+    <div class="say">
+      <p class="say-n" id="say-n"></p>
+      <p class="say-word" id="say-word" lang="hr"></p>
+      <div class="row">
+        <button type="button" id="say-hear">▶ Hear it first</button>
+        <button type="button" id="say-go" class="primary">🎤 Say it now</button>
+        <button type="button" id="say-skip">Skip</button>
+      </div>
+      <p class="heard" id="say-heard"></p>
+      <p class="miclog" id="mic-log"></p>
+    </div>
+    <div class="meter-box">
+      <p class="hint">Sound meter: tap the button and talk. The bar should jump when you speak.</p>
+      <div class="meter" id="meter"><div class="meter-fill" id="meter-fill"></div><div class="meter-peak" id="meter-peak"></div></div>
+      <div class="row">
+        <button type="button" id="meter-go">🎚 Test microphone level (5 seconds)</button>
+      </div>
+      <p class="result" id="meter-result"></p>
+    </div>
+    <ol class="words" id="words"></ol>
+    <p id="listen-score" class="result"></p>
+    <div class="row">
+      <button type="button" id="listen-reset">↺ Reset microphone</button>
+    </div>
+    <p class="result" id="reset-msg"></p>
+    <div class="row">
+      <button type="button" id="listen-restart">Start the 20 again</button>
+    </div>
+  </section>
+
+  <section class="card" id="sec-storage">
+    <h2>4. Saved data survives a restart</h2>
+    <p id="storage-status" class="status"></p>
+    <p class="hint">Close the app completely (or restart the device), open it again, and this count should go up by one.</p>
+  </section>
+
+  <section class="card" id="sec-github">
+    <h2>5. Private tutor-data repo</h2>
+    <label>GitHub account name <input id="gh-owner" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Your GitHub user name"></label>
+    <label>Repo name <input id="gh-repo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="tutor-data"></label>
+    <label>Fine-grained token <input id="gh-token" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your token here"></label>
+    <div class="row">
+      <button type="button" id="gh-test" class="primary">Test write and read</button>
+    </div>
+    <p id="gh-result" class="result"></p>
+  </section>
+
+  <section class="card" id="sec-claude">
+    <h2>6. Claude from the browser</h2>
+    <label>Claude API key <input id="claude-key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your key here"></label>
+    <div class="row">
+      <button type="button" id="claude-test" class="primary">Ask Claude a tiny question</button>
+      <button type="button" id="csp-test">Check the safety lock</button>
+    </div>
+    <p id="claude-result" class="result"></p>
+    <p id="claude-reply" class="reply" lang="hr"></p>
+    <p id="csp-result" class="result"></p>
+  </section>
+
+  <section class="card" id="sec-summary">
+    <h2>7. Results</h2>
+    <pre id="summary" class="summary"></pre>
+    <div class="row">
+      <button type="button" id="copy-results">Copy results</button>
+      <button type="button" id="save-results">Save results to tutor-data</button>
+    </div>
+    <p id="results-msg" class="result"></p>
+    <div class="row">
+      <button type="button" id="forget-keys" class="bad">Forget the key and token on this device</button>
+    </div>
+  </section>
+</main>
+
+<script src="js/version.js"></script>
+<script src="js/store.js"></script>
+<script src="js/speak.js"></script>
+<script src="js/listen.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/claude.js"></script>
+<script src="js/checks.js"></script>
+</body>
+</html>
