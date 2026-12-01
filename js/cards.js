@@ -92,8 +92,11 @@ var Cards = (function () {
     var e = Store.get('extra', null);
     return e && e.day === dayKey(now) ? e.n : 0;
   }
+  // Always opens n more new cards from where today's count stands. New cards started on
+  // other devices count toward today's total, so start from that total, not from this device's extras.
   function addExtra(n, now) {
-    Store.set('extra', { day: dayKey(now), n: extraToday(now) + n });
+    var base = Math.max(extraToday(now), today(now).newDone - settings().newPerDay);
+    Store.set('extra', { day: dayKey(now), n: base + n });
   }
   // Unlocked cards never started.
   function notStarted() {
