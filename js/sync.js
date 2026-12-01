@@ -71,6 +71,29 @@ var Sync = (function () {
     });
   }
 
+  // List a folder. Resolves with { ok, status, items: [{ name, path, type }] }.
+  // A folder that does not exist yet comes back as ok with no items.
+  function listDir(cfg, dirPath) {
+    return request(cfg, 'GET', repoPath(cfg, dirPath)).then(function (r) {
+      if (r.status === 404) return { ok: true, status: 404, items: [] };
+      if (!r.ok || !Array.isArray(r.data)) return { ok: false, status: r.status, message: r.data && r.data.message, items: [] };
+      return {
+        ok: true, status: r.status, tokenExpires: r.tokenExpires,
+        items: r.data.map(function (x) { return { name: x.name, path: x.path, type: x.type }; })
+      };
+    });
+  }
+
+  // The settings saved on this device (shared with the device checks page).
+  function config() {
+    return {
+      owner: String(Store.get('github.owner', '')).replace(/\s/g, ''),
+      repo: String(Store.get('github.repo', 'tutor-data')).replace(/\s/g, '') || 'tutor-data',
+      token: String(Store.get('github.token', '')).replace(/[^A-Za-z0-9_]/g, '')
+    };
+  }
+  function configured() { var c = config(); return !!(c.owner && c.token); }
+
   function explain(status, message) {
     if (status === 401) return 'GitHub did not accept the token (401). Check it was pasted in full and has not expired.';
     if (status === 403) return 'The token is not allowed to do this (403). It needs Contents: Read and write on tutor-data.';
@@ -80,5 +103,8 @@ var Sync = (function () {
     return 'GitHub answered ' + status + (message ? ': ' + message : '');
   }
 
-  return { readFile: readFile, writeFile: writeFile, explain: explain };
+  return {
+    readFile: readFile, writeFile: writeFile, listDir: listDir,
+    config: config, configured: configured, explain: explain
+  };
 })();

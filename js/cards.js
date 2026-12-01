@@ -1,15 +1,22 @@
 // cards.js: decks, each card's memory state, today's queue, and the review log.
 // Everything is saved on the device straight away, so a session can stop at any point.
-// (Phase 2 adds syncing the review log to the private tutor-data repo.)
+// Several decks can be loaded at once. Which cards are studied is decided by two rules the app sets:
+// inPool (approved, or the sample deck) and unlocked (lesson and CSOB week reached).
+// The review log is synced through tutor-data by library.js, and card states can be rebuilt from it.
 var Cards = (function () {
   'use strict';
 
   var DAY_START_HOUR = 4;          // a study day runs from 4 am to 4 am
   var LEARN_AHEAD = 20 * 60 * 1000; // at the end, show learning cards up to 20 min early
-  var DEFAULTS = { newPerDay: 10, rate: 1, autoplay: true };
+  var DEFAULTS = { newPerDay: 10, rate: 1, autoplay: true, sample: false };
 
-  var deck = null;     // { deck, title, cards: [...] }
+  var decks = [];      // [{ deck, title, cards: [...] }]
   var byId = {};
+  var rules = {
+    inPool: function () { return true; },
+    unlocked: function () { return true; },
+    device: ''
+  };
 
   // ---------- settings ----------
   function settings() {
@@ -42,14 +49,31 @@ var Cards = (function () {
   }
 
   // ---------- decks ----------
-  function loadDeck(d) {
-    deck = d;
+  function loadDecks(list, r) {
+    decks = list;
     byId = {};
-    d.cards.forEach(function (c, i) { c.order = i; byId[c.id] = c; });
-    return d;
+    var n = 0;
+    list.forEach(function (d) {
+      d.cards.forEach(function (c) { c.order = n++; c._deck = d.deck; byId[c.id] = c; });
+    });
+    if (r) for (var k in r) rules[k] = r[k];
   }
   function card(id) { return byId[id]; }
-  function allCards() { return deck ? deck.cards : []; }
+  function deckCards(id) {
+    var d = decks.filter(function (x) { return x.deck === id; })[0];
+    return d ? d.cards : [];
+  }
+  // Every approved card (used for the wrong choices on meaning cards too).
+  function allCards() {
+    var out = [];
+    decks.forEach(function (d) { d.cards.forEach(function (c) { if (rules.inPool(c)) out.push(c); }); });
+    return out;
+  }
+  // The approved cards the learner has reached.
+  function studyCards() { return allCards().filter(function (c) { return rules.unlocked(c); }); }
+  function poolDecks() {
+    return decks.filter(function (d) { return d.cards.some(function (c) { return rules.inPool(c); }); });
+  }
 
   // ---------- memory states ----------
   function states() { return Store.get('cardstate', {}); }
@@ -63,6 +87,20 @@ var Cards = (function () {
     return t;
   }
 
+  // "Study more": extra new cards for today only.
+  function extraToday(now) {
+    var e = Store.get('extra', null);
+    return e && e.day === dayKey(now) ? e.n : 0;
+  }
+  function addExtra(n, now) {
+    Store.set('extra', { day: dayKey(now), n: extraToday(now) + n });
+  }
+  // Unlocked cards never started.
+  function notStarted() {
+    var st = states();
+    return studyCards().filter(function (c) { var s = st[c.id]; return !s || s.state === 'new'; }).length;
+  }
+
   // ---------- the queue ----------
   // Due reviews first, then new cards up to the daily limit. Learning cards come back when due.
   function buildQueue(now) {
@@ -70,11 +108,12 @@ var Cards = (function () {
     var t = today(now);
     var end = endOfDay(now);
     var reviews = [], learning = [], fresh = [];
-    var newLeft = Math.max(0, settings().newPerDay - t.newDone);
+    var newLeft = Math.max(0, settings().newPerDay + extraToday(now) - t.newDone);
     var pairsUsed = {};
     t.pairsSeen.forEach(function (p) { pairsUsed[p] = true; });
 
-    allCards().forEach(function (c) {
+    var pool = studyCards();
+    pool.forEach(function (c) {
       var s = st[c.id];
       if (!s || s.state === 'new') return;
       if (s.state === 'learning' || s.state === 'relearning') learning.push(c);
@@ -93,7 +132,7 @@ var Cards = (function () {
       return true;
     });
 
-    allCards().forEach(function (c) {
+    pool.forEach(function (c) {
       if (fresh.length >= newLeft) return;
       var s = st[c.id];
       if (s && s.state !== 'new') return;
@@ -143,7 +182,7 @@ var Cards = (function () {
 
     var log = Store.get('reviews', []);
     log.push({
-      card: c.id, deck: deck.deck, t: now, rating: grade,
+      card: c.id, deck: c._deck, t: now, rating: grade, dev: rules.device, up: false,
       how: info.how,                // 'typed', 'tapped' or 'self' (spoken comes in Phase 4)
       given: info.given || '',      // what was typed or tapped
       correct: info.correct === undefined ? null : info.correct,
@@ -160,12 +199,14 @@ var Cards = (function () {
     return after;
   }
 
-  // Numbers for the home screen.
-  function overview(now) {
+  // Numbers for the home screen, for one deck (or all decks).
+  function overview(now, deckId) {
     var st = states();
-    var n = { total: 0, fresh: 0, learning: 0, review: 0, dueTomorrow: 0 };
+    var n = { total: 0, fresh: 0, learning: 0, review: 0, dueTomorrow: 0, locked: 0 };
     var end = endOfDay(now), end2 = end + FSRS.DAY;
     allCards().forEach(function (c) {
+      if (deckId && c._deck !== deckId) return;
+      if (!rules.unlocked(c)) { n.locked += 1; return; }
       var s = st[c.id];
       n.total += 1;
       if (!s || s.state === 'new') n.fresh += 1;
@@ -175,20 +216,67 @@ var Cards = (function () {
     return n;
   }
 
-  // Start the sample deck again from scratch (only this deck's cards).
-  function resetDeck() {
-    var all = states();
-    allCards().forEach(function (c) { delete all[c.id]; });
-    Store.set('cardstate', all);
-    Store.remove('today');
-    var log = Store.get('reviews', []).filter(function (r) { return r.deck !== deck.deck; });
+  // Start the sample deck again from scratch (only that deck's cards; it is never synced).
+  function resetDeck(id) {
+    var log = Store.get('reviews', []).filter(function (r) { return r.deck !== id; });
     Store.set('reviews', log);
+    rebuild();
+  }
+
+  // ---------- sync support ----------
+  // Add answers from other devices. Returns true if anything was new.
+  function mergeRecords(records) {
+    var log = Store.get('reviews', []);
+    var have = {};
+    log.forEach(function (r) { have[r.card + '|' + r.t] = true; });
+    var added = 0;
+    records.forEach(function (r) {
+      if (!r || typeof r.card !== 'string' || typeof r.t !== 'number' || !(r.rating >= 1 && r.rating <= 4)) return;
+      var k = r.card + '|' + r.t;
+      if (have[k]) return;
+      have[k] = true;
+      var o = {};
+      for (var x in r) o[x] = r[x];
+      o.up = true;
+      log.push(o);
+      added += 1;
+    });
+    if (added) {
+      log.sort(function (a, b) { return a.t - b.t; });
+      Store.set('reviews', log);
+    }
+    return added > 0;
+  }
+
+  // Work out every card's memory state again by replaying all answers in time order,
+  // and today's counters from today's answers. Every device gets the same result.
+  function rebuild() {
+    var log = Store.get('reviews', []).slice().sort(function (a, b) { return a.t - b.t; });
+    var all = {};
+    var now = Date.now();
+    var key = dayKey(now);
+    var t = { day: key, newDone: 0, pairsSeen: [], reviews: 0, correct: 0 };
+    log.forEach(function (r) {
+      var before = all[r.card] || FSRS.newCard();
+      all[r.card] = FSRS.rate(before, r.rating, r.t);
+      if (dayKey(r.t) === key) {
+        if (before.state === 'new') t.newDone += 1;
+        t.reviews += 1;
+        if (r.rating > FSRS.AGAIN) t.correct += 1;
+        var c = byId[r.card];
+        if (c && c.pair && t.pairsSeen.indexOf(c.pair) < 0) t.pairsSeen.push(c.pair);
+      }
+    });
+    Store.set('cardstate', all);
+    Store.set('today', t);
   }
 
   return {
     settings: settings, saveSetting: saveSetting,
-    loadDeck: loadDeck, card: card, allCards: allCards, deck: function () { return deck; },
-    stateOf: stateOf, today: today, buildQueue: buildQueue, next: next, counts: counts,
-    answer: answer, overview: overview, resetDeck: resetDeck, endOfDay: endOfDay
+    loadDecks: loadDecks, card: card, allCards: allCards, studyCards: studyCards, deckCards: deckCards,
+    poolDecks: poolDecks, stateOf: stateOf, today: today, buildQueue: buildQueue, next: next, counts: counts,
+    answer: answer, overview: overview, resetDeck: resetDeck, endOfDay: endOfDay,
+    extraToday: extraToday, addExtra: addExtra, notStarted: notStarted,
+    mergeRecords: mergeRecords, rebuild: rebuild
   };
 })();

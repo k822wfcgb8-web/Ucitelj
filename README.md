@@ -2,7 +2,7 @@
 
 A flashcard web app for learning Croatian, following the *Tako Lako* course, with Claude built in as a tutor. It runs in Safari on Mac, iPad and iPhone and can be installed to the Dock or Home Screen. See `specification.md` for the full plan.
 
-Current stage: **Phase 1, flashcards.** The app reviews a small sample deck with FSRS scheduling, all the card types, strict marking of č ć š ž đ, the Croatian voice, and works offline once installed. The Phase 0 test page is still available as `checks.html` (Settings → Device checks).
+Current stage: **Phase 2, sync and first decks.** The real class decks live in the learner's private `tutor-data` repo (never in this public repo). The app downloads them, shows each new card for approval, opens cards lesson by lesson, and syncs every answer through `tutor-data` so each device carries on where the last one stopped. The Phase 0 test page is still available as `checks.html` (Settings → Device checks).
 
 ## Setting up a device
 
@@ -14,13 +14,15 @@ Current stage: **Phase 1, flashcards.** The app reviews a small sample deck with
 ## For developers
 
 - No build step: plain HTML, CSS and JavaScript. Open `index.html` through any web server.
-- Files: `js/fsrs.js` (scheduler), `js/marking.js` (typed-answer marking), `js/cards.js` (decks, card states, today's queue, review log), `js/review.js` (review screen), `js/app.js` (Today, Settings, start-up), `js/speak.js` (the only text-to-speech code), `sw.js` (offline copy), `decks/sample.js` (sample deck: practice words, not class text). `checks.html` with `js/checks.js`, `js/listen.js`, `js/sync.js` and `js/claude.js` is the Phase 0 test page.
+- Files: `js/library.js` (decks from tutor-data, approvals, current lesson, syncing), `js/sync.js` (GitHub API calls), `js/fsrs.js` (scheduler), `js/marking.js` (typed-answer marking), `js/cards.js` (decks, card states, today's queue, review log), `js/review.js` (review screen), `js/app.js` (Today, Settings, start-up), `js/speak.js` (the only text-to-speech code), `sw.js` (offline copy), `decks/sample.js` (sample deck: practice words, not class text). `checks.html` with `js/checks.js`, `js/listen.js` and `js/claude.js` is the Phase 0 test page.
+- `tutor-data` layout: `decks/*.json` (prepared on the Mac, read by the app), `reviews/<year-month>/<device>-<time>.json` (one file per session of answers) and `events/<year-month>/<device>-<time>.json` (approvals and lesson changes). Devices only ever add new files, so they never clash; card states are rebuilt from the answers.
 - The offline copy is named after the version in `js/version.js`, so raising the version updates every device. A new file the app needs must also be added to the list in `sw.js`.
 - Before every commit, `scripts/check.sh` must pass. Install it as the git pre-commit hook once with `sh scripts/install-hook.sh`.
 - The rules for working on this repo are in `CLAUDE.md`.
 
 ## Version history
 
+- **0.2.0** (1 Dec 2026): Phase 2, first part. Decks are downloaded from tutor-data; an approval screen shows every new card (with its sources and anything Claude was unsure of) so cards can be approved or held back; Settings has the tutor-data token, the current Tako Lako lesson and CSOB week, and a switch for the sample deck; cards open lesson by lesson; answers sync through tutor-data and every device rebuilds the same progress from them; "Study more" offers 5 extra new cards when the day's cards are done.
 - **0.1.1** (1 Dec 2026): Croatian → English word cards are now a quiz: pick the meaning from four (three are other words from the deck), or tap "I don't know". Marked in the app, never by Claude. Keys 1–4 pick on the Mac.
 - **0.1.0** (30 Nov 2026): Phase 1, flashcards. Today screen, review screen with FSRS scheduling, six card types (word both ways, listening, verb form, fill-in, sound pair), typed answers marked letter by letter with strict č ć š ž đ, helper keys, Croatian audio with a slower button, a 41-card sample deck, Settings (new cards per day, speaking speed, autoplay, reset), offline copy and install. The Phase 0 test page moved to `checks.html`.
 - **0.0.6** (30 Nov 2026): sound-level meter; live log of what the microphone does for each word (also in the results); a clear signal when the microphone is reset.

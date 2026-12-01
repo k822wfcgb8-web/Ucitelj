@@ -38,15 +38,23 @@
       </div>
       <button type="button" id="start" class="primary big">Start review</button>
       <p class="hint" id="h-status"></p>
+      <button type="button" id="more" class="big" hidden>Study more: 5 new cards</button>
+    </div>
+    <div class="card" id="approve-card" hidden>
+      <h2>New cards to approve</h2>
+      <p id="approve-text"></p>
+      <button type="button" id="approve-open" class="primary big">Look through and approve</button>
     </div>
     <div class="card">
-      <h2 id="deck-title">Deck</h2>
-      <p class="hint" id="deck-about"></p>
-      <p id="deck-stats"></p>
+      <h2>Your decks</h2>
+      <div id="deck-list"></div>
+      <p class="hint" id="h-lesson"></p>
     </div>
     <div class="row">
       <button type="button" id="open-settings">⚙︎ Settings</button>
+      <button type="button" id="sync-now">⟳ Sync now</button>
     </div>
+    <p class="hint" id="h-sync"></p>
   </section>
 
   <!-- ========== Review ========== -->
@@ -107,6 +115,29 @@
     <p class="hint center" id="rate-hint"></p>
   </section>
 
+  <!-- ========== Approve a deck (spec 5.2) ========== -->
+  <section id="approve" class="screen" hidden>
+    <div class="row"><button type="button" class="back">← Back</button></div>
+    <div class="card">
+      <h2 id="ap-title">Approve cards</h2>
+      <p id="ap-about" class="hint"></p>
+      <p>Check the Croatian on each card. Untick any card you want to hold back: it will not be studied.</p>
+      <div id="ap-unsure-box" hidden>
+        <p class="label"><strong>Claude was not sure about:</strong></p>
+        <ul id="ap-unsure" class="unsure"></ul>
+      </div>
+      <div class="row">
+        <button type="button" id="ap-all">Tick all</button>
+        <button type="button" id="ap-none">Untick all</button>
+      </div>
+    </div>
+    <div id="ap-list"></div>
+    <div class="card">
+      <p id="ap-count"></p>
+      <button type="button" id="ap-go" class="primary big">Approve the ticked cards</button>
+    </div>
+  </section>
+
   <!-- ========== Session done ========== -->
   <section id="done" class="screen" hidden>
     <div class="card">
@@ -119,6 +150,35 @@
   <!-- ========== Settings ========== -->
   <section id="settings" class="screen" hidden>
     <div class="row"><button type="button" class="back">← Back</button></div>
+
+    <div class="card">
+      <h2>Where I am in the course</h2>
+      <label>Current Tako Lako lesson
+        <select id="s-lesson"></select>
+      </label>
+      <label>Current CSOB week (0 if not started)
+        <input id="s-csob" type="number" min="0" max="60" step="1" inputmode="numeric">
+      </label>
+      <p class="hint">Cards up to this lesson and week are open. This follows you to your other devices.</p>
+    </div>
+
+    <div class="card">
+      <h2>tutor-data (your private sync repo)</h2>
+      <p class="hint">Your decks come from here, and your answers are saved here so every device carries on where the last one stopped. The token stays on this device only.</p>
+      <label>GitHub account name
+        <input id="s-gh-owner" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </label>
+      <label>Repo name
+        <input id="s-gh-repo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </label>
+      <label>Token (fine-grained, tutor-data only)
+        <input id="s-gh-token" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your token here">
+      </label>
+      <div class="row"><button type="button" id="s-sync" class="primary">Save and sync now</button></div>
+      <p id="s-sync-msg" class="status"></p>
+      <p id="s-token-exp" class="status"></p>
+      <p id="s-device" class="hint small"></p>
+    </div>
 
     <div class="card">
       <h2>Reviews</h2>
@@ -147,7 +207,9 @@
 
     <div class="card">
       <h2>Sample deck</h2>
-      <p class="hint">Starts every sample card again as new. Only this device is affected.</p>
+      <label class="check"><input id="s-sample" type="checkbox"> Include the sample deck</label>
+      <p class="hint">The practice cards from Phase 1. They are used anyway until you have approved a real deck, and they are never synced.</p>
+      <p class="hint">The button below starts every sample card again as new. Only this device is affected.</p>
       <div class="row"><button type="button" id="s-reset" class="bad">Start the sample deck again</button></div>
       <p id="s-reset-msg" class="result"></p>
     </div>
@@ -167,6 +229,8 @@
 <script src="js/marking.js"></script>
 <script src="decks/sample.js"></script>
 <script src="js/cards.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/library.js"></script>
 <script src="js/review.js"></script>
 <script src="js/app.js"></script>
 </body>
