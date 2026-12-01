@@ -21,6 +21,7 @@ Current stage: **Phase 1, flashcards.** The app reviews a small sample deck with
 
 ## Version history
 
+- **0.1.1** (1 Dec 2026): Croatian → English word cards are now a quiz: pick the meaning from four (three are other words from the deck), or tap "I don't know". Marked in the app, never by Claude. Keys 1–4 pick on the Mac.
 - **0.1.0** (30 Nov 2026): Phase 1, flashcards. Today screen, review screen with FSRS scheduling, six card types (word both ways, listening, verb form, fill-in, sound pair), typed answers marked letter by letter with strict č ć š ž đ, helper keys, Croatian audio with a slower button, a 41-card sample deck, Settings (new cards per day, speaking speed, autoplay, reset), offline copy and install. The Phase 0 test page moved to `checks.html`.
 - **0.0.6** (30 Nov 2026): sound-level meter; live log of what the microphone does for each word (also in the results); a clear signal when the microphone is reset.
 - **0.0.5** (30 Nov 2026): only one recogniser at a time, always shut down after use so the iPhone microphone is released; a watchdog if the microphone does not start; a Reset microphone button; microphone problems are listed in the results.

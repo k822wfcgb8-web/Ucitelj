@@ -17,7 +17,7 @@ var Review = (function () {
   var session = { count: 0, correct: 0 };
 
   var KIND = {
-    recognition: 'Word: what does it mean?',
+    recognition: 'What does it mean?',
     production: 'Say it in Croatian',
     listening: 'Listen and type what you hear',
     verb: 'Verb form',
@@ -88,7 +88,6 @@ var Review = (function () {
     show($('rates'), false);
     show($('diff'), false);
     show($('type-box'), false);
-    show($('show-box'), false);
     show($('pick-box'), false);
     $('rate-hint').textContent = '';
     $('kind').textContent = KIND[c.type] || '';
@@ -102,10 +101,12 @@ var Review = (function () {
     var autoplay = Cards.settings().autoplay;
 
     if (c.type === 'recognition') {
+      // Pick the meaning from four (spec 4.2): the right one and three others from the deck.
       $('prompt').textContent = c.front;
       $('prompt').setAttribute('lang', 'hr');
-      show($('show-box'), true);
-      $('show').focus();
+      $('prompt-hint').textContent = 'Pick the meaning.';
+      c._right = c.back;
+      choices(shuffle([c.back].concat(distractors(c, 3))), false, true);
     } else if (c.type === 'listening') {
       $('prompt').textContent = '🎧';
       $('prompt-hint').textContent = 'Type what you hear. Play it as often as you like.';
@@ -117,18 +118,8 @@ var Review = (function () {
       c._heard = spoken;
       $('prompt').textContent = '🎧';
       $('prompt-hint').textContent = 'Which one did you hear?';
-      var box = $('pick-box');
-      while (box.firstChild) box.removeChild(box.firstChild);
-      opts.forEach(function (o) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'pick';
-        b.setAttribute('lang', 'hr');
-        b.textContent = o;
-        b.addEventListener('click', function () { picked(o); });
-        box.appendChild(b);
-      });
-      show(box, true);
+      c._right = spoken;
+      choices(opts, true, false);
       autoplay = true;
     } else {
       // production, verb, fillin: nothing Croatian is played until the answer is shown
@@ -171,18 +162,57 @@ var Review = (function () {
     show($('slower'), false);
   }
 
-  $('show').addEventListener('click', function () {
-    if (!current || result) return;
-    result = { how: 'self' };
-    tidy();
-    show($('show-box'), false);
-    $('answer').textContent = current.back;
-    $('answer').removeAttribute('lang');
-    $('note').textContent = current.note || '';
-    show($('result'), true);
-    $('verdict').textContent = '';
-    showRates(FSRS.GOOD, [1, 2, 3, 4], 'How well did you know it?');
-  });
+  // ---------- choices (meaning cards and sound pairs) ----------
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  // Wrong choices: meanings of other words, words with words and phrases with phrases where possible.
+  function distractors(c, n) {
+    var isPhrase = /\s/.test(c.front);
+    var seen = {};
+    seen[c.back.toLowerCase()] = true;
+    var pool = Cards.allCards().filter(function (x) { return x.type === 'recognition' && x.id !== c.id; });
+    var same = shuffle(pool.filter(function (x) { return /\s/.test(x.front) === isPhrase; }));
+    var other = shuffle(pool.filter(function (x) { return /\s/.test(x.front) !== isPhrase; }));
+    var out = [];
+    same.concat(other).forEach(function (x) {
+      var k = x.back.toLowerCase();
+      if (out.length < n && !seen[k]) { seen[k] = true; out.push(x.back); }
+    });
+    return out;
+  }
+
+  function choices(opts, croatian, dontKnow) {
+    var box = $('pick-box');
+    while (box.firstChild) box.removeChild(box.firstChild);
+    box.classList.toggle('stack', !croatian);
+    opts.forEach(function (o, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pick' + (croatian ? '' : ' meaning');
+      if (croatian) b.setAttribute('lang', 'hr');
+      b.textContent = o;
+      b.dataset.value = o;
+      b.dataset.n = String(i + 1);
+      b.addEventListener('click', function () { picked(o); });
+      box.appendChild(b);
+    });
+    if (dontKnow) {
+      var d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'pick dunno';
+      d.textContent = "I don't know";
+      d.dataset.value = '';
+      d.addEventListener('click', function () { picked(''); });
+      box.appendChild(d);
+    }
+    show(box, true);
+  }
 
   $('check').addEventListener('click', checkTyped);
   $('typed').addEventListener('keydown', function (ev) {
@@ -223,18 +253,26 @@ var Review = (function () {
 
   function picked(o) {
     if (!current || result) return;
-    var ok = o === current._heard;
+    var ok = o === current._right;
     result = { how: 'tapped', given: o, correct: ok };
     tidy();
     Array.prototype.forEach.call($('pick-box').children, function (b) {
       b.disabled = true;
-      if (b.textContent === current._heard) b.classList.add('right');
-      else if (b.textContent === o) b.classList.add('wrong');
+      if (b.dataset.value === current._right) b.classList.add('right');
+      else if (o && b.dataset.value === o) b.classList.add('wrong');
     });
     var v = $('verdict');
     v.className = 'verdict ' + (ok ? 'pass' : 'fail');
-    v.textContent = ok ? '✓ Correct' : '✗ It was the other one';
-    $('answer').textContent = 'You heard: ' + current._heard;
+    if (current.type === 'soundpair') {
+      v.textContent = ok ? '✓ Correct' : '✗ It was the other one';
+      $('answer').textContent = 'You heard: ' + current._right;
+      $('answer').setAttribute('lang', 'hr');
+    } else {
+      v.textContent = ok ? '✓ Correct' : (o ? '✗ Not that one' : 'Here it is');
+      $('answer').textContent = current.front + ' = ' + current.back;
+      $('answer').removeAttribute('lang');
+      spoken = current.speak || current.front;
+    }
     $('note').textContent = current.note || '';
     show($('result'), true);
     if (ok) showRates(FSRS.GOOD, [2, 3, 4], '');
@@ -278,6 +316,7 @@ var Review = (function () {
     });
     $('rate-hint').textContent = hint || '';
     show($('rates'), true);
+    try { $('rates').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* older Safari */ }
     var p = rateButtons[pick - 1];
     if (p && !p.hidden) p.focus();
   }
@@ -300,8 +339,10 @@ var Review = (function () {
   document.addEventListener('keydown', function (ev) {
     if (!current || $('review').hidden) return;
     if (ev.target && ev.target.id === 'typed' && !result) return;
-    if (!result && current.type === 'recognition' && (ev.key === ' ' || ev.key === 'Enter')) {
-      ev.preventDefault(); $('show').click(); return;
+    if (!result && (current.type === 'recognition' || current.type === 'soundpair') && /^[1-4]$/.test(ev.key)) {
+      var pick = $('pick-box').querySelector('[data-n="' + ev.key + '"]');
+      if (pick) { ev.preventDefault(); pick.click(); }
+      return;
     }
     if (!result) return;
     if (/^[1-4]$/.test(ev.key)) {

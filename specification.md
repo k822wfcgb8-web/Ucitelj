@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.2 (1 Dec 2026): recognition cards are answered by picking the meaning from four instead of self-rating (Section 4.2), agreed by the learner.
 Revision 4.1 (30 Nov 2026): the key check matches real-looking keys, not the bare prefixes (Section 7.4), agreed by the learner.
 Revision 4 (29 Nov 2026): **slimmed down to a flashcard app with Claude built in.** Tako Lako order is the course; CSOB weeks are attached to the Tako Lako unit that teaches their grammar; the verb sheets become conjugation cards; FSRS replaces Leitner boxes; Claude is used on demand from buttons. Speech recognition is tested in Phase 0 and, if it works, added as an optional "say it aloud" card, with a foundation for a later speech lab (Sections 4.10, 7.5). Dropped for now: A1 stage gates and tests, the schedule and calendar file, the conversation lab, homework photos, and placement. They are listed in Section 9 in case they come back. The revision 3 text is kept outside the repo as a backup.
 
@@ -110,7 +111,7 @@ The 23 present-tense verb sheets and the *Pregled* summary become about 190 card
 ### 4.2 Card types
 | Type | Front | How it's answered |
 |---|---|---|
-| Word / phrase, recognition | Croatian (spoken and shown) | learner reveals the answer and rates themselves |
+| Word / phrase, recognition | Croatian (spoken and shown) | learner picks the meaning from four (the other three are meanings of other cards in the deck) or taps "I don't know"; marked in code |
 | Word / phrase, production | English | learner types the Croatian; marked in code |
 | Listening | Croatian spoken only | learner types what they heard; marked in code |
 | Verb form | person + infinitive (*mi* + *piti*) | learner types the form; marked in code |

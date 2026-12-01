@@ -164,3 +164,6 @@ button.speak { min-width: 110px; }
 .rate.r1 { border-color: var(--bad); }
 .rate.r3 { border-color: var(--ok); }
 .rate.picked { border-width: 3px; }
+#pick-box.stack { flex-direction: column; align-items: stretch; max-width: 420px; margin-left: auto; margin-right: auto; }
+.pick.meaning { font-size: 18px; padding: 10px 14px; min-width: 0; }
+.pick.dunno { font-size: 15px; color: var(--muted); border-style: dashed; }
