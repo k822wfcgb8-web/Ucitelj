@@ -166,10 +166,29 @@ var Cards = (function () {
   }
 
   // Save a rating: new memory state, today's counters, and a review record (spec 7.2).
+  // How hard to hold on to a card (spec 4.3, rev 4.5): earlier Tako Lako lessons are the
+  // foundation, so they aim for a higher chance of remembering and come back sooner.
+  // Unit 1 aims for 95%, falling by 1% a unit to the normal 90% from Unit 6.
+  // A problem word (forgotten twice or more) aims 2% higher still, up to 97%.
+  // It depends only on the card and its own history, so every device works it out the same.
+  function aimFor(c, st) {
+    var unit = c && c.lesson ? parseInt(String(c.lesson).split('.')[0], 10) : 0;
+    var aim = unit >= 1 ? Math.max(0.90, 0.96 - unit * 0.01) : 0.90;
+    if (st && st.lapses >= 2) aim += 0.02;
+    return Math.min(0.97, Math.round(aim * 100) / 100);
+  }
+  function lessonLabel(c) {
+    if (!c || !c.lesson) return '';
+    var t = 'Tako Lako ' + c.lesson;
+    var m = /CSOB week (\d+)/.exec(c.source || '');
+    if (m) t += ' · CSOB week ' + m[1];
+    return t;
+  }
+
   function answer(queue, c, grade, info, now) {
     var all = states();
     var before = all[c.id] || FSRS.newCard();
-    var after = FSRS.rate(before, grade, now);
+    var after = FSRS.rate(before, grade, now, aimFor(c, before));
     all[c.id] = after;
     Store.set('cardstate', all);
 
@@ -258,7 +277,7 @@ var Cards = (function () {
     var t = { day: key, newDone: 0, pairsSeen: [], reviews: 0, correct: 0 };
     log.forEach(function (r) {
       var before = all[r.card] || FSRS.newCard();
-      all[r.card] = FSRS.rate(before, r.rating, r.t);
+      all[r.card] = FSRS.rate(before, r.rating, r.t, aimFor(byId[r.card], before));
       if (dayKey(r.t) === key) {
         if (before.state === 'new') t.newDone += 1;
         t.reviews += 1;
@@ -272,7 +291,7 @@ var Cards = (function () {
   }
 
   return {
-    settings: settings, saveSetting: saveSetting,
+    settings: settings, saveSetting: saveSetting, aimFor: aimFor, lessonLabel: lessonLabel,
     loadDecks: loadDecks, card: card, allCards: allCards, studyCards: studyCards, deckCards: deckCards,
     poolDecks: poolDecks, stateOf: stateOf, today: today, buildQueue: buildQueue, next: next, counts: counts,
     answer: answer, overview: overview, resetDeck: resetDeck, endOfDay: endOfDay,

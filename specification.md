@@ -3,8 +3,8 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.5 (1 Dec 2026): each card shows its Tako Lako lesson, and earlier lessons are reinforced more (Section 4.1), asked for by the learner.
 Revision 4.4 (1 Dec 2026): CSOB follows Tako Lako. Every CSOB word, phrase and sentence opens at the Tako Lako lesson that teaches its topic or grammar, not at its class week, and the T1/T2/T3 version used is whichever matches Tako Lako, not the tier label (Sections 2, 3.2, 3.4), agreed by the learner.
-
 Revision 4.3 (1 Dec 2026): verb cards open only when Tako Lako reaches each verb, not earlier by CSOB week (Section 3.4), agreed by the learner.
 Revision 4.2 (1 Dec 2026): recognition cards are answered by picking the meaning from four instead of self-rating (Section 4.2), agreed by the learner.
 Revision 4.1 (30 Nov 2026): the key check matches real-looking keys, not the bare prefixes (Section 7.4), agreed by the learner.
@@ -108,6 +108,8 @@ The 23 present-tense verb sheets and the *Pregled* summary become about 190 card
 - Opens on **today's reviews**, then new cards up to the daily limit (default 10, adjustable).
 - **FSRS** schedules every card (default parameters; personal parameters fitted later once there are enough reviews, Section 8). Ratings: Again, Hard, Good, Easy.
 - A session can stop at any point; progress so far is kept.
+- Each card shows the **Tako Lako lesson** it comes from (and the CSOB week for class cards).
+- **Earlier lessons are reinforced more** (revision 4.5): FSRS normally aims for 90% remembered when a card comes due. Unit 1 cards aim for 95%, easing off by 1% a unit to 90% from Unit 6, and a card forgotten twice or more aims 2% higher (at most 97%). A higher aim brings the card back sooner.
 
 ### 4.2 Card types
 | Type | Front | How it's answered |

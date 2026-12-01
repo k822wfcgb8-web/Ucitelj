@@ -32,8 +32,9 @@ var FSRS = (function () {
     return Math.pow(1 + FACTOR * elapsedDays / s, DECAY);
   }
 
-  function intervalDays(s) {
-    var d = s / FACTOR * (Math.pow(RETENTION, 1 / DECAY) - 1);
+  // ret: the chance of remembering to aim for (default 90%). A higher aim brings the card back sooner.
+  function intervalDays(s, ret) {
+    var d = s / FACTOR * (Math.pow(ret || RETENTION, 1 / DECAY) - 1);
     return clamp(Math.round(d), 1, MAX_DAYS);
   }
 
@@ -79,7 +80,8 @@ var FSRS = (function () {
   }
 
   // Work out the new state for one rating. Does not change the card passed in.
-  function rate(card, g, now) {
+  // ret (optional): this card's aim, e.g. 0.95 for early-lesson cards (Cards.aimFor).
+  function rate(card, g, now, ret) {
     var c = copy(card || newCard());
     var elapsed = c.last ? Math.max(0, (now - c.last) / DAY) : 0;
     var sameDay = elapsed < 1;
@@ -91,7 +93,7 @@ var FSRS = (function () {
       c.stability = initStability(g);
       c.lapses = 0;
       steps = LEARN_STEPS;
-      if (g === EASY) { graduate(c, now, null); }
+      if (g === EASY) { graduate(c, now, null, ret); }
       else {
         c.state = 'learning';
         c.step = g === GOOD ? 1 : 0;
@@ -106,11 +108,11 @@ var FSRS = (function () {
       else if (g === HARD) { c.due = now + stepDelay(steps, c.step, g); }
       else if (g === GOOD) {
         if (c.step + 1 < steps.length) { c.step += 1; c.due = now + steps[c.step]; }
-        else graduate(c, now, null);
+        else graduate(c, now, null, ret);
       } else {
         // Easy always waits at least a day longer than Good would.
         var sGood = sameDay ? shortTermStability(sBefore, GOOD) : recallStability(nextDifficulty(dBefore, GOOD), sBefore, r, GOOD);
-        graduate(c, now, Math.max(intervalDays(c.stability), intervalDays(sGood) + 1));
+        graduate(c, now, Math.max(intervalDays(c.stability, ret), intervalDays(sGood, ret) + 1), ret);
       }
     } else { // review
       var dOld = c.difficulty, sOld = c.stability;
@@ -126,12 +128,12 @@ var FSRS = (function () {
         var sH = sameDay ? shortTermStability(sOld, HARD) : recallStability(dOld, sOld, r, HARD);
         var sG = sameDay ? shortTermStability(sOld, GOOD) : recallStability(dOld, sOld, r, GOOD);
         var sE = sameDay ? shortTermStability(sOld, EASY) : recallStability(dOld, sOld, r, EASY);
-        var iH = intervalDays(sH), iG = intervalDays(sG), iE = intervalDays(sE);
+        var iH = intervalDays(sH, ret), iG = intervalDays(sG, ret), iE = intervalDays(sE, ret);
         iH = Math.min(iH, iG);
         iG = Math.max(iG, iH + 1);
         iE = Math.max(iE, iG + 1);
         c.stability = Math.max(0.01, g === HARD ? sH : g === GOOD ? sG : sE);
-        graduate(c, now, g === HARD ? iH : g === GOOD ? iG : iE);
+        graduate(c, now, g === HARD ? iH : g === GOOD ? iG : iE, ret);
       }
     }
     c.reps += 1;
@@ -148,16 +150,16 @@ var FSRS = (function () {
     return steps[step] || steps[steps.length - 1];
   }
 
-  function graduate(c, now, days) {
+  function graduate(c, now, days, ret) {
     c.state = 'review';
     c.step = 0;
-    c.due = now + (days || intervalDays(c.stability)) * DAY;
+    c.due = now + (days || intervalDays(c.stability, ret)) * DAY;
   }
 
   // What each rating would do, for the labels on the buttons.
-  function preview(card, now) {
+  function preview(card, now, ret) {
     var out = {};
-    [AGAIN, HARD, GOOD, EASY].forEach(function (g) { out[g] = rate(card, g, now); });
+    [AGAIN, HARD, GOOD, EASY].forEach(function (g) { out[g] = rate(card, g, now, ret); });
     return out;
   }
 

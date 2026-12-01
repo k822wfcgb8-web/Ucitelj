@@ -91,6 +91,7 @@ var Review = (function () {
     show($('pick-box'), false);
     $('rate-hint').textContent = '';
     $('kind').textContent = KIND[c.type] || '';
+    $('from-lesson').textContent = Cards.lessonLabel(c);
     $('prompt').removeAttribute('lang');
     $('prompt-hint').textContent = '';
     $('note').textContent = '';
@@ -307,7 +308,8 @@ var Review = (function () {
   var rateButtons = Array.prototype.slice.call(document.querySelectorAll('#rates .rate'));
   function showRates(pick, allowed, hint) {
     suggested = pick;
-    var pv = FSRS.preview(Cards.stateOf(current.id), Date.now());
+    var st = Cards.stateOf(current.id);
+    var pv = FSRS.preview(st, Date.now(), Cards.aimFor(current, st));
     rateButtons.forEach(function (b) {
       var g = Number(b.dataset.g);
       b.hidden = allowed.indexOf(g) < 0;
