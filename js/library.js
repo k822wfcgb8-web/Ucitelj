@@ -114,6 +114,7 @@ var Library = (function () {
   // Is a card open yet? Tako Lako lesson reached, CSOB week reached, and T1 only (T2/T3 come in Phase 4).
   function unlocked(c) {
     var s = study();
+    if (c.tier && c.tier !== 'T1') return false;
     if (c.lesson && compareLessons(c.lesson, s.lesson) > 0) return false;
     if (c.csob && Number(c.csob) > Number(s.csob || 0)) return false;
     if (c.tier && c.tier !== 'T1') return false;
@@ -281,11 +282,16 @@ var Library = (function () {
     running = chain.then(function () {
       Store.set('sync.seen', seen);
       if (changed) Cards.rebuild();
+      // Quiet uploads (after a session, during a review) don't change the sync line,
+      // so their answers are counted up and reported by the next full sync.
+      var held = Store.get('sync.sentQuiet', 0);
+      if (opts.uploadOnly) { Store.set('sync.sentQuiet', held + got.sent); }
+      var sent = opts.uploadOnly ? got.sent : got.sent + held;
       var bits = [];
-      if (got.sent) bits.push('sent ' + got.sent + (got.sent === 1 ? ' answer' : ' answers'));
+      if (sent) bits.push('sent ' + sent + (sent === 1 ? ' answer' : ' answers'));
       if (got.reviews) bits.push('got answers from ' + got.reviews + (got.reviews === 1 ? ' session' : ' sessions') + ' on other devices');
-      var text = 'Synced' + (bits.length ? ': ' + bits.join(', ') : '') + '.';
-      if (!opts.uploadOnly) setStatus(true, text);
+      var text = bits.length ? 'Synced: ' + bits.join(', ') + '.' : 'Synced: nothing new to send or get.';
+      if (!opts.uploadOnly) { Store.set('sync.sentQuiet', 0); setStatus(true, text); }
       return { ok: true, text: text, changed: changed };
     }).catch(function (e) {
       Store.set('sync.seen', seen);

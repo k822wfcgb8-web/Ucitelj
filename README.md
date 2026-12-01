@@ -22,6 +22,7 @@ Current stage: **Phase 2, sync and first decks.** The real class decks live in t
 
 ## Version history
 
+- **0.2.2** (1 Dec 2026): The sync line now says how many answers were sent after a session (they were sent before, but the message only said "Synced"), and says "nothing new to send or get" when there is nothing to do.
 - **0.2.1** (1 Dec 2026): Each card shows the Tako Lako lesson it comes from (and the CSOB week for class cards). Earlier lessons are held on to harder: Unit 1 cards aim for 95% remembered (normal is 90%), easing off by 1% a unit, and words forgotten twice or more aim 2% higher, so they come back sooner.
 - **0.2.0** (1 Dec 2026): Phase 2, first part. Decks are downloaded from tutor-data; an approval screen shows every new card (with its sources and anything Claude was unsure of) so cards can be approved or held back; Settings has the tutor-data token, the current Tako Lako lesson and CSOB week, and a switch for the sample deck; cards open lesson by lesson; answers sync through tutor-data and every device rebuilds the same progress from them; "Study more" offers 5 extra new cards when the day's cards are done.
 - **0.1.1** (1 Dec 2026): Croatian → English word cards are now a quiz: pick the meaning from four (three are other words from the deck), or tap "I don't know". Marked in the app, never by Claude. Keys 1–4 pick on the Mac.
