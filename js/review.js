@@ -134,7 +134,7 @@ var Review = (function () {
       else if (c.type === 'picture') {
         $('prompt').textContent = '';
         $('pic').textContent = c.pic || c.front;
-        $('prompt-hint').textContent = 'Type the Croatian word.';
+        $('prompt-hint').textContent = c.hint ? 'Hint: ' + c.hint + '. Type the Croatian word.' : 'Type the Croatian word.';
       } else if (c.type === 'verb') {
         $('prompt').textContent = c.front;
         $('prompt').setAttribute('lang', 'hr');
