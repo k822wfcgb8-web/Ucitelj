@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.7 (2 Dec 2026): the CSOB week setting is removed; only the Tako Lako lesson is set (Sections 2, 3.4), asked for by the learner.
 Revision 4.6 (1 Dec 2026): pictures on cards. Words a picture shows clearly carry an emoji, and get a third card, picture → type the Croatian (Section 4.2), asked for by the learner.
 Revision 4.5 (1 Dec 2026): each card shows its Tako Lako lesson, and earlier lessons are reinforced more (Section 4.1), asked for by the learner.
 Revision 4.4 (1 Dec 2026): CSOB follows Tako Lako. Every CSOB word, phrase and sentence opens at the Tako Lako lesson that teaches its topic or grammar, not at its class week, and the T1/T2/T3 version used is whichever matches Tako Lako, not the tier label (Sections 2, 3.2, 3.4), agreed by the learner.
@@ -49,8 +50,8 @@ Prevoditelj, the separate translator app, is user-driven: you type and it transl
 ## 2. The Learner — Approved
 
 - **Single learner:** no profile picker. The app opens on today's reviews.
-- **Where they are:** the learner sets the current Tako Lako lesson and the current CSOB week in Settings. Cards up to that point unlock (Section 3.4). This replaces the placement check.
-- **Level:** the learner does not choose CSOB tiers. When decks are prepared, Claude compares the T1, T2 and T3 versions of each CSOB item and uses the one that matches what Tako Lako has taught by then (revision 4.4). The CSOB week setting no longer unlocks anything; it is kept only to show which class week the learner is in.
+- **Where they are:** the learner sets the current Tako Lako lesson in Settings. Cards up to that lesson unlock, including the verb and CSOB cards filed under it (Section 3.4). This replaces the placement check.
+- **Level:** the learner does not choose CSOB tiers. When decks are prepared, Claude compares the T1, T2 and T3 versions of each CSOB item and uses the one that matches what Tako Lako has taught by then (revision 4.4).
 - **Across devices:** progress syncs automatically (Section 6). The Claude API key and GitHub token stay on each device and are never synced. They are typed once per device in the installed app.
 
 ---
@@ -92,7 +93,7 @@ If Tako Lako and CSOB give different forms, spellings or vocabulary for the same
 - **Class deck:** the CSOB words and phrases, each unlocking with its Tako Lako lesson (Section 3.2).
 - **Verb deck:** all verb cards; a verb's cards unlock only when Tako Lako reaches that verb (the lesson in the table above, or the earlier lesson where the book first uses it), never earlier because of a CSOB week.
 - **My cards:** cards the learner adds from lookups or from Claude (Section 4.6).
-- Filters: by unit, by CSOB week, verbs only, problem words only.
+- Filters: by unit, verbs only, class (CSOB) cards only, problem words only.
 
 ### 3.5 Verb sheets
 The 23 present-tense verb sheets and the *Pregled* summary become about 190 cards:

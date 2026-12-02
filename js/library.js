@@ -116,7 +116,7 @@ var Library = (function () {
     var s = study();
     if (c.tier && c.tier !== 'T1') return false;
     if (c.lesson && compareLessons(c.lesson, s.lesson) > 0) return false;
-    if (c.csob && Number(c.csob) > Number(s.csob || 0)) return false;
+    // CSOB cards follow Tako Lako (rev 4.4): no separate CSOB week check.
     if (c.tier && c.tier !== 'T1') return false;
     return true;
   }

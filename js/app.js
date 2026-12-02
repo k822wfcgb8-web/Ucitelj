@@ -116,7 +116,7 @@
     var s = Library.study();
     var les = Library.lessons().filter(function (l) { return l.id === s.lesson; })[0];
     $('h-lesson').textContent = Library.deckList().length ?
-      'Current lesson: ' + s.lesson + (les && les.title ? ' ' + les.title : '') + (s.csob ? ' · CSOB week ' + s.csob : '') + ' (change in Settings).' : '';
+      'Current lesson: ' + s.lesson + (les && les.title ? ' ' + les.title : '') + ' (change in Settings).' : '';
 
     // Approvals
     var pend = Library.pendingDecks();
@@ -268,7 +268,6 @@
       sel.appendChild(o);
     });
     sel.value = st.lesson;
-    $('s-csob').value = st.csob || 0;
 
     // tutor-data
     var cfg = Sync.config();
@@ -325,12 +324,6 @@
   });
   $('s-lesson').addEventListener('change', function () {
     Library.setStudy($('s-lesson').value, Library.study().csob || 0);
-    syncNow({ uploadOnly: true });
-  });
-  $('s-csob').addEventListener('change', function () {
-    var n = Math.max(0, Math.min(60, Math.round(Number($('s-csob').value)) || 0));
-    $('s-csob').value = n;
-    Library.setStudy(Library.study().lesson, n);
     syncNow({ uploadOnly: true });
   });
   $('s-sample').addEventListener('change', function () {
