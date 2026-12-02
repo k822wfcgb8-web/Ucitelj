@@ -84,8 +84,10 @@
     }
     $('h-status').textContent = msg.join(' ');
     var nn = Cards.nextNew();
+    var upTo = Library.study().lesson;
     $('h-where').textContent = nn && nn.lesson ? 'New cards now from: Tako Lako ' + nn.lesson + ' (' + nn.left +
-      (nn.left === 1 ? ' card' : ' cards') + ' left in that lesson).' : '';
+      (nn.left === 1 ? ' card' : ' cards') + ' left in that lesson).' +
+      (upTo && String(upTo) !== String(nn.lesson) ? ' Earlier lessons finish first; lessons are open up to ' + upTo + '.' : '') : '';
 
     // Decks
     var list = $('deck-list');

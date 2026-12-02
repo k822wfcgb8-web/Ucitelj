@@ -22,6 +22,7 @@ Current stage: **Phase 2, sync and first decks.** The real class decks live in t
 
 ## Version history
 
+- **0.2.11** (2 Dec 2026): The "New cards now from" line also says when earlier lessons are being finished first, and which lesson the cards are open up to.
 - **0.2.10** (2 Dec 2026): Removed the CSOB week from Settings. Verb and CSOB cards open with the Tako Lako lesson they belong to, so the week did nothing.
 - **0.2.9** (2 Dec 2026): Picture cards show a short hint when the picture alone could mean something else (🌅: "time of day", so jutro, not sunce).
 - **0.2.8** (1 Dec 2026): "Study more" only shows when new cards can really come today. When the only new cards left are the other side of words seen today (they wait until tomorrow), the Today screen says so and suggests moving the lesson forward.
