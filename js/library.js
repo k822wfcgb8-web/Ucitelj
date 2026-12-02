@@ -30,9 +30,59 @@ var Library = (function () {
 
   // ---------- decks ----------
   function decks() { return Store.get('decks', {}); }
+  // Each deck as downloaded, with the learner's own edits made on the approval screen laid
+  // over it (spec 5.2). The deck file itself is never changed by the app; edits are listed
+  // for the next deck review on the Mac.
   function deckList() {
     var d = decks();
-    return Object.keys(d).sort().map(function (k) { return d[k]; });
+    var ed = Store.get('edits', {});
+    return Object.keys(d).sort().map(function (k) {
+      var deck = d[k];
+      var mine = ed[k];
+      if (!mine) return deck;
+      var copy = {};
+      for (var f in deck) copy[f] = deck[f];
+      copy.cards = deck.cards.map(function (c) {
+        var e = mine[c.id];
+        if (!e) return c;
+        var o = {};
+        for (var x in c) o[x] = c[x];
+        EDITABLE.forEach(function (x) { if (e[x] !== undefined) o[x] = e[x]; });
+        o._edited = true;
+        return o;
+      });
+      return copy;
+    });
+  }
+  var EDITABLE = ['front', 'back', 'alt', 'note', 'hint', 'speak', 'example', 'pic'];
+  function editCard(deckId, cardId, fields) {
+    var e = { kind: 'edit', deck: deckId, card: cardId, fields: fields, t: Date.now(), dev: deviceId() };
+    applyEdit(e);
+    queueEvent(e);
+  }
+  function applyEdit(e) {
+    if (!e.deck || !e.card || !e.fields) return;
+    var all = Store.get('edits', {});
+    var d = all[e.deck] || {};
+    var cur = d[e.card] || {};
+    if (e.t && cur._t && cur._t > e.t) return;   // a newer edit already won
+    EDITABLE.forEach(function (x) { if (e.fields[x] !== undefined) cur[x] = e.fields[x]; });
+    cur._t = e.t || Date.now();
+    d[e.card] = cur;
+    all[e.deck] = d;
+    Store.set('edits', all);
+  }
+  function edits() { return Store.get('edits', {}); }
+
+  // Other modules (tutor.js) keep their own lists in the same event files:
+  // onEvent(kind, fn) is called for every event of that kind, from this device or another.
+  var handlers = {};
+  function onEvent(kind, fn) { handlers[kind] = fn; }
+  function addEvent(e) {
+    e.t = e.t || Date.now();
+    e.dev = e.dev || deviceId();
+    queueEvent(e);
+    return e;
   }
   function validDeck(d) {
     return d && typeof d.deck === 'string' && /^[a-z0-9-]+$/.test(d.deck) && d.deck !== 'sample' && Array.isArray(d.cards);
@@ -133,6 +183,8 @@ var Library = (function () {
     list.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
       if (e.kind === 'approve' && e.deck) applyApproval(all, e);
       else if (e.kind === 'study' && e.lesson && (!s || e.t > s.t)) s = { lesson: e.lesson, csob: e.csob || 0, t: e.t };
+      else if (e.kind === 'edit') applyEdit(e);
+      else if (handlers[e.kind]) { try { handlers[e.kind](e, false); } catch (err) { /* skip a bad event */ } }
     });
     Store.set('approvals', all);
     if (s) Store.set('study', s);
@@ -305,6 +357,7 @@ var Library = (function () {
 
   return {
     deviceId: deviceId, decks: decks, deckList: deckList,
+    editCard: editCard, edits: edits, onEvent: onEvent, addEvent: addEvent,
     approvals: approvals, isApproved: isApproved, pending: pending, pendingDecks: pendingDecks, held: held, approve: approve,
     study: study, setStudy: setStudy, lessons: lessons, compareLessons: compareLessons, unlocked: unlocked,
     sync: sync, status: status, tokenDaysLeft: tokenDaysLeft

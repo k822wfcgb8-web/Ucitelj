@@ -47,9 +47,21 @@
       <button type="button" id="approve-open" class="primary big">Look through and approve</button>
     </div>
     <div class="card">
+      <h2>Your tutor</h2>
+      <div class="row" id="h-claude">
+        <button type="button" id="h-prof">🎓 Ask the professor</button>
+        <button type="button" id="h-lookup">🔎 Quick lookup</button>
+      </div>
+      <p class="hint" id="h-claude-hint"></p>
+      <div class="row">
+        <button type="button" id="h-questions">❓ Questions for my teacher</button>
+      </div>
+    </div>
+    <div class="card">
       <h2>Your decks</h2>
       <div id="deck-list"></div>
       <p class="hint" id="h-lesson"></p>
+      <div class="row" id="h-held-row" hidden><button type="button" id="h-held"></button></div>
     </div>
     <div class="row">
       <button type="button" id="open-settings">⚙︎ Settings</button>
@@ -62,6 +74,10 @@
   <section id="review" class="screen" hidden>
     <div class="rev-top">
       <button type="button" id="end">✕ End session</button>
+      <span class="rev-tools" id="rev-tools">
+        <button type="button" id="r-lookup" aria-label="Quick lookup">🔎</button>
+        <button type="button" id="r-prof" aria-label="Ask the professor">🎓</button>
+      </span>
       <span class="counts"><span class="c-new"><b id="r-new">0</b> new</span> · <span class="c-learn"><b id="r-learning">0</b> learning</span> · <span class="c-review"><b id="r-reviews">0</b> review</span></span>
     </div>
 
@@ -106,6 +122,7 @@
           <button type="button" id="slower2" class="speak">🐢 Slower</button>
         </div>
         <p class="note" id="note"></p>
+        <div id="claude-row" class="row center claude-row" hidden></div>
       </div>
     </div>
 
@@ -124,7 +141,7 @@
     <div class="card">
       <h2 id="ap-title">Approve cards</h2>
       <p id="ap-about" class="hint"></p>
-      <p>Check the Croatian on each card. Untick any card you want to hold back: it will not be studied.</p>
+      <p id="ap-intro">Check the Croatian on each card. Untick any card you want to hold back: it will not be studied. Tap Edit to correct a card.</p>
       <div id="ap-unsure-box" hidden>
         <p class="label"><strong>Claude was not sure about:</strong></p>
         <ul id="ap-unsure" class="unsure"></ul>
@@ -138,6 +155,38 @@
     <div class="card">
       <p id="ap-count"></p>
       <button type="button" id="ap-go" class="primary big">Approve the ticked cards</button>
+    </div>
+  </section>
+
+  <!-- ========== Questions for my teacher (spec 4.7) ========== -->
+  <section id="questions" class="screen" hidden>
+    <div class="row"><button type="button" class="back">← Back</button></div>
+    <div class="card">
+      <h2>Questions for my teacher</h2>
+      <p class="hint">Things to take to class: your own questions, cards and Claude answers you added, answers Claude was unsure of, and anything flagged as looking wrong. Flags and accepted answers are also checked at the next deck review on the Mac.</p>
+      <div id="q-list"></div>
+      <label>Add a question
+        <textarea id="q-add" rows="2" placeholder="Type a question for class"></textarea>
+      </label>
+      <div class="row">
+        <button type="button" id="q-add-go" class="primary">Add</button>
+        <button type="button" id="q-copy">Copy the list</button>
+      </div>
+      <p id="q-copy-msg" class="hint"></p>
+      <details id="q-done-box" class="q-group" hidden>
+        <summary id="q-done-sum"></summary>
+        <div id="q-done"></div>
+      </details>
+    </div>
+    <div class="card" id="q-notes-box" hidden>
+      <h2>My notes</h2>
+      <p class="hint">Answers from Ask the professor that you saved.</p>
+      <div id="q-notes"></div>
+    </div>
+    <div class="card" id="q-mine-box" hidden>
+      <h2>My cards</h2>
+      <p class="hint">Words added from Quick lookup. Each one is studied both ways. From Claude, not reviewed yet.</p>
+      <div id="q-mine"></div>
     </div>
   </section>
 
@@ -178,6 +227,22 @@
       <p id="s-sync-msg" class="status"></p>
       <p id="s-token-exp" class="status"></p>
       <p id="s-device" class="hint small"></p>
+    </div>
+
+    <div class="card">
+      <h2>Claude (your tutor)</h2>
+      <p class="hint">The Claude buttons need a key from your Učitelj-only workspace in the Anthropic Console, where you also set the monthly spend limit. The key stays on this device only. Without a key, or offline, the buttons are hidden and everything else works.</p>
+      <label>Claude API key
+        <input id="s-claude-key" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste your key here">
+      </label>
+      <div class="row">
+        <button type="button" id="s-claude-test" class="primary">Save and test</button>
+        <button type="button" id="s-claude-del" class="bad">Remove the key</button>
+      </div>
+      <p id="s-claude-msg" class="status"></p>
+      <p class="label"><strong>Spending (estimated)</strong></p>
+      <div id="s-spend" class="spend"></div>
+      <p class="hint small">Worked out in the app from the size of each question and answer, and added up across all your devices through tutor-data. The Anthropic Console shows the exact bill.</p>
     </div>
 
     <div class="card">
@@ -222,6 +287,42 @@
   </section>
 </main>
 
+<!-- ========== Claude panel ========== -->
+<div id="tutor" class="sheet-back" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-title">
+    <div class="sheet-head">
+      <h2 id="t-title">Claude</h2>
+      <button type="button" id="t-close" aria-label="Close">✕ Close</button>
+    </div>
+    <p id="t-about" class="hint"></p>
+    <div id="t-ask">
+      <textarea id="t-input" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+      <div class="keys" id="t-keys">
+        <button type="button" class="key" data-ch="č">č</button>
+        <button type="button" class="key" data-ch="ć">ć</button>
+        <button type="button" class="key" data-ch="š">š</button>
+        <button type="button" class="key" data-ch="ž">ž</button>
+        <button type="button" class="key" data-ch="đ">đ</button>
+      </div>
+      <label class="check" id="t-harder-row"><input id="t-harder" type="checkbox"> Think harder (uses Opus: slower and costs more)</label>
+      <button type="button" id="t-go" class="primary big">Ask Claude</button>
+    </div>
+    <p id="t-status" class="status"></p>
+    <p id="t-unsure" class="unsure-note" hidden></p>
+    <div id="t-reply" class="reply" lang="en"></div>
+    <div id="t-add" class="t-add" hidden>
+      <p class="label"><strong>Add to my cards</strong> (check the words first; you can change them)</p>
+      <label>Croatian <input id="t-add-hr" lang="hr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label>English <input id="t-add-en" autocomplete="off"></label>
+      <button type="button" id="t-add-go">➕ Add to my cards</button>
+      <p id="t-add-msg" class="hint"></p>
+    </div>
+    <p id="t-cost" class="hint small"></p>
+    <div id="t-acts" class="row"></div>
+    <div id="t-extra" class="row"></div>
+  </div>
+</div>
+
 <script src="js/version.js"></script>
 <script src="js/store.js"></script>
 <script src="js/speak.js"></script>
@@ -231,6 +332,8 @@
 <script src="js/cards.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/library.js"></script>
+<script src="js/claude.js"></script>
+<script src="js/tutor.js"></script>
 <script src="js/review.js"></script>
 <script src="js/app.js"></script>
 </body>

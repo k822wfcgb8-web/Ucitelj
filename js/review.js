@@ -60,6 +60,7 @@ var Review = (function () {
 
   function finish(nextAt) {
     Speak.stop();
+    if (Tutor.isOpen()) Tutor.close();
     current = null;
     if (onFinish) onFinish(session, nextAt);
   }
@@ -90,6 +91,7 @@ var Review = (function () {
     show($('diff'), false);
     show($('type-box'), false);
     show($('pick-box'), false);
+    show($('claude-row'), false);
     $('rate-hint').textContent = '';
     $('kind').textContent = KIND[c.type] || '';
     $('from-lesson').textContent = Cards.lessonLabel(c);
@@ -231,7 +233,8 @@ var Review = (function () {
   function checkTyped() {
     if (!current || result) return;
     var inp = $('typed');
-    var answers = [current.back].concat(current.alt || []);
+    // The card's answers, plus any answer Claude accepted with "Was I right?" (spec 4.3).
+    var answers = [current.back].concat(current.alt || [], Tutor.altsFor(current.id));
     var m = Marking.mark(inp.value, answers);
     result = { how: 'typed', given: inp.value, correct: m.correct };
     tidy();
@@ -258,6 +261,24 @@ var Review = (function () {
     if (m.correct) showRates(FSRS.GOOD, [2, 3, 4], '');
     else if (m.nearMiss) showRates(FSRS.AGAIN, [1, 2, 3], 'Wrong counts as Again. On a near miss you may choose Hard or Good.');
     else showRates(FSRS.AGAIN, [1], '');
+    claudeButtons();
+  }
+
+  // The Claude and teacher buttons under the answer (tutor.js).
+  function claudeButtons() {
+    var c = current;
+    Tutor.afterAnswer(c, result, {
+      // "Was I right?" said yes: count the answer as right and allow Hard, Good or Easy.
+      accept: function () {
+        if (current !== c || !result) return;
+        result.correct = true;
+        result.claude = 'accepted';
+        $('verdict').textContent = '✓ Accepted: Claude says your answer is also right';
+        $('verdict').className = 'verdict pass';
+        showRates(FSRS.GOOD, [2, 3, 4], '');
+        claudeButtons();   // Explain and Was I right? are no longer needed
+      }
+    });
   }
 
   function picked(o) {
@@ -287,6 +308,7 @@ var Review = (function () {
     show($('result'), true);
     if (ok) showRates(FSRS.GOOD, [2, 3, 4], '');
     else showRates(FSRS.AGAIN, [1], '');
+    claudeButtons();
   }
 
   // Letter by letter: what was typed (mistakes marked) and the answer (missed letters marked).
@@ -348,7 +370,9 @@ var Review = (function () {
 
   // Mac keyboard: space shows the answer, 1–4 rate, Enter takes the suggested rating.
   document.addEventListener('keydown', function (ev) {
-    if (!current || $('review').hidden) return;
+    if (!current || $('review').hidden || Tutor.isOpen()) return;
+    // Typing in another box (the Claude panel) never rates the card.
+    if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) && ev.target.id !== 'typed') return;
     if (ev.target && ev.target.id === 'typed' && !result) return;
     if (!result && (current.type === 'recognition' || current.type === 'soundpair') && /^[1-4]$/.test(ev.key)) {
       var pick = $('pick-box').querySelector('[data-n="' + ev.key + '"]');

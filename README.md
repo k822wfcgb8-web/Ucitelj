@@ -2,7 +2,7 @@
 
 A flashcard web app for learning Croatian, following the *Tako Lako* course, with Claude built in as a tutor. It runs in Safari on Mac, iPad and iPhone and can be installed to the Dock or Home Screen. See `specification.md` for the full plan.
 
-Current stage: **Phase 2, sync and first decks.** The real class decks live in the learner's private `tutor-data` repo (never in this public repo). The app downloads them, shows each new card for approval, opens cards lesson by lesson, and syncs every answer through `tutor-data` so each device carries on where the last one stopped. The Phase 0 test page is still available as `checks.html` (Settings → Device checks).
+Current stage: **Phase 3, Claude buttons.** The real class decks live in the learner's private `tutor-data` repo (never in this public repo). The app downloads them, shows each new card for approval, opens cards lesson by lesson, and syncs every answer through `tutor-data` so each device carries on where the last one stopped. With a Claude key in Settings, buttons on each card and on the Today screen call Claude to explain, check, make sentences, answer questions and look words up. The Phase 0 test page is still available as `checks.html` (Settings → Device checks).
 
 ## Setting up a device
 
@@ -14,14 +14,15 @@ Current stage: **Phase 2, sync and first decks.** The real class decks live in t
 ## For developers
 
 - No build step: plain HTML, CSS and JavaScript. Open `index.html` through any web server.
-- Files: `js/library.js` (decks from tutor-data, approvals, current lesson, syncing), `js/sync.js` (GitHub API calls), `js/fsrs.js` (scheduler), `js/marking.js` (typed-answer marking), `js/cards.js` (decks, card states, today's queue, review log), `js/review.js` (review screen), `js/app.js` (Today, Settings, start-up), `js/speak.js` (the only text-to-speech code), `sw.js` (offline copy), `decks/sample.js` (sample deck: practice words, not class text). `checks.html` with `js/checks.js`, `js/listen.js` and `js/claude.js` is the Phase 0 test page.
-- `tutor-data` layout: `decks/*.json` (prepared on the Mac, read by the app), `reviews/<year-month>/<device>-<time>.json` (one file per session of answers) and `events/<year-month>/<device>-<time>.json` (approvals and lesson changes). Devices only ever add new files, so they never clash; card states are rebuilt from the answers.
+- Files: `js/library.js` (decks from tutor-data, approvals, current lesson, syncing), `js/sync.js` (GitHub API calls), `js/claude.js` (Claude calls and the one model table: which model and effort each button uses, and prices), `js/tutor.js` (the Claude buttons and panel, Questions for my teacher, notes, My cards, the spend meter), `js/fsrs.js` (scheduler), `js/marking.js` (typed-answer marking), `js/cards.js` (decks, card states, today's queue, review log), `js/review.js` (review screen), `js/app.js` (Today, Settings, start-up), `js/speak.js` (the only text-to-speech code), `sw.js` (offline copy), `decks/sample.js` (sample deck: practice words, not class text). `checks.html` with `js/checks.js` and `js/listen.js` is the Phase 0 test page.
+- `tutor-data` layout: `decks/*.json` (prepared on the Mac, read by the app), `reviews/<year-month>/<device>-<time>.json` (one file per session of answers) and `events/<year-month>/<device>-<time>.json` (approvals, lesson changes, card edits, Claude usage for the spend meter, questions for the teacher, flags, notes, My cards and answers Claude accepted). Devices only ever add new files, so they never clash; card states are rebuilt from the answers.
 - The offline copy is named after the version in `js/version.js`, so raising the version updates every device. A new file the app needs must also be added to the list in `sw.js`.
 - Before every commit, `scripts/check.sh` must pass. Install it as the git pre-commit hook once with `sh scripts/install-hook.sh`.
 - The rules for working on this repo are in `CLAUDE.md`.
 
 ## Version history
 
+- **0.3.0** (2 Dec 2026): Phase 3, Claude buttons. Settings takes a Claude key (kept on the device only), tests it, and shows estimated spending this month and to date, added up across all devices. After each answer: Explain (after a wrong answer), Was I right? (after a wrong typed answer; if Claude agrees, the answer counts as right from then on and the card can be rated Hard or Good), New sentence (translate a new sentence, Claude marks it), Check my sentence, Ask about this, Ask my teacher and This looks wrong. On the Today screen and during review: Ask the professor (Think harder uses Opus) and Quick lookup (with Add to my cards). Answers Claude is unsure of carry a warning and go to Questions for my teacher, a new screen that also holds flags, saved notes and My cards. Phase 2 leftovers: cards can be edited on the approval screen, and held-back cards can be looked at again and approved.
 - **0.2.12** (2 Dec 2026): Plainer wording on Today when the cards left are for words met today: "N more cards for words you met today are ready tomorrow."
 - **0.2.11** (2 Dec 2026): The "New cards now from" line also says when earlier lessons are being finished first, and which lesson the cards are open up to.
 - **0.2.10** (2 Dec 2026): Removed the CSOB week from Settings. Verb and CSOB cards open with the Tako Lako lesson they belong to, so the week did nothing.

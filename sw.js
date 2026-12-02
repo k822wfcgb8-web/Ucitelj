@@ -18,6 +18,8 @@ var FILES = [
   'js/cards.js',
   'js/sync.js',
   'js/library.js',
+  'js/claude.js',
+  'js/tutor.js',
   'js/review.js',
   'js/app.js',
   'decks/sample.js',

@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.8 (2 Dec 2026): answers accepted by "Was I right?" apply on every device, not just the one used (Section 4.3), asked for by the learner.
 Revision 4.7 (2 Dec 2026): the CSOB week setting is removed; only the Tako Lako lesson is set (Sections 2, 3.4), asked for by the learner.
 Revision 4.6 (1 Dec 2026): pictures on cards. Words a picture shows clearly carry an emoji, and get a third card, picture → type the Croatian (Section 4.2), asked for by the learner.
 Revision 4.5 (1 Dec 2026): each card shows its Tako Lako lesson, and earlier lessons are reinforced more (Section 4.1), asked for by the learner.
@@ -133,7 +134,7 @@ Each word card is tested both ways (recognition and production) as two linked ca
 - Typed answers are marked **in code** against the card's answer and its accepted alternatives. A typed answer's rating is set from the result (wrong = Again); the learner can raise it to Hard or Good on a near miss.
 - **Diacritics are strict:** a missing or wrong č / ć / š / ž / đ is a mistake, shown letter by letter. Checked in code, never by Claude.
 - **Helper keys:** on-screen č ć š ž đ buttons and a reminder of the Apple keyboard shortcuts.
-- If the learner thinks their different answer is also right, **"Was I right?"** asks Claude (Section 4.6). If Claude agrees, the answer is added to that card's alternatives on this device and flagged for the next deck review.
+- If the learner thinks their different answer is also right, **"Was I right?"** asks Claude (Section 4.6). If Claude agrees, the answer is added to that card's alternatives on every device (synced through `tutor-data`, revision 4.8) and flagged for the next deck review.
 
 ### 4.4 Audio
 - Every Croatian word and sentence has a speaker button; cards can autoplay.
