@@ -35,6 +35,8 @@ var Tutor = (function () {
       l.forEach(function (q) { if (q.id === e.id) q.done = e.done !== false; });
       saveList('questions', l);
     },
+    // Delete removes a question for good, on every device (a test, a mistake, something no longer needed).
+    'question-del': function (e) { saveList('questions', list('questions').filter(function (q) { return q.id !== e.id; })); },
     note: function (e) { addOnce('notes', { id: e.id, t: e.t, card: e.card || '', title: String(e.title || ''), text: String(e.text || '') }); },
     mycard: function (e) {
       addOnce('mycards', { id: e.id, t: e.t, hr: String(e.hr || ''), en: String(e.en || ''), note: String(e.note || ''), lesson: String(e.lesson || '') });
@@ -530,10 +532,21 @@ var Tutor = (function () {
     when.className = 'hint small';
     when.textContent = new Date(q.t).toLocaleDateString() + ((q.kind === 'flag' || q.kind === 'alt') ? ' · also listed for the next deck review on the Mac' : '');
     d.appendChild(when);
-    d.appendChild(button(q.done ? 'Put back on the list' : '✓ Answered', function () {
+    var row = document.createElement('div');
+    row.className = 'row';
+    row.appendChild(button(q.done ? 'Put back on the list' : '✓ Answered', function () {
       record({ kind: 'question-done', id: q.id, done: !q.done });
       renderQuestions();
     }));
+    // Two taps to delete, so it can't happen by accident.
+    var armed = false;
+    var del = button('🗑 Delete', function () {
+      if (!armed) { armed = true; del.textContent = 'Tap again to delete'; del.className = 'bad'; return; }
+      record({ kind: 'question-del', id: q.id });
+      renderQuestions();
+    }, 'quiet');
+    row.appendChild(del);
+    d.appendChild(row);
     return d;
   }
   $('q-add-go').addEventListener('click', function () {
