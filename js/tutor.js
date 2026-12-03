@@ -374,6 +374,7 @@ var Tutor = (function () {
           $('t-add-en').value = m ? m[2] : (/[čćšžđ]/i.test(q) ? '' : q);
           $('t-add-msg').textContent = '';
           $('t-add-go').disabled = false;
+          hearRow();
           show($('t-add'), true);
         });
       } });
@@ -387,6 +388,18 @@ var Tutor = (function () {
     if (onCardsChange) onCardsChange();
   });
   var onCardsChange = null;
+
+  // Hear the Croatian word in the lookup (whatever is in the box, so a corrected word is spoken too).
+  function hearRow() { show($('t-hear-row'), !!$('t-add-hr').value.trim() && Speak.available()); }
+  function hear(slow) {
+    var w = $('t-add-hr').value.trim();
+    if (!w) return;
+    var rate = Cards.settings().rate;
+    Speak.say(w, { rate: slow ? Math.max(0.4, rate * 0.65) : rate });
+  }
+  $('t-add-hr').addEventListener('input', hearRow);
+  $('t-hear').addEventListener('click', function () { hear(false); });
+  $('t-slower').addEventListener('click', function () { hear(true); });
 
   // A card's own buttons that need no Claude: This looks wrong, Add to my questions, My notes.
   function flagCard(c, b) {

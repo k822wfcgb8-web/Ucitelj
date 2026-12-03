@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.10 (3 Dec 2026): Quick lookup has Hear it and Slower for the Croatian word (Section 4.6), asked for by the learner.
 Revision 4.9 (3 Dec 2026): "I don't remember" and "I don't know" buttons on typed and meaning cards (Section 4.2), asked for by the learner. Both rate Again; the review log records which one, so Problem words and the Progress page can tell forgetting from never learned (Phase 4).
 Revision 4.8 (2 Dec 2026): answers accepted by "Was I right?" apply on every device, not just the one used (Section 4.3), asked for by the learner.
 Revision 4.7 (2 Dec 2026): the CSOB week setting is removed; only the Tako Lako lesson is set (Sections 2, 3.4), asked for by the learner.
@@ -157,7 +158,7 @@ Every Claude feature starts from a button the learner presses. Each one is told 
 | **Check my sentence** | on any card | the learner writes their own sentence with the word; Claude corrects it gently and explains | Sonnet |
 | **Help with problem words** | Problem words list | writes a short story or memory hook using those words, at the learner's level | Sonnet |
 | **Ask the professor** | anywhere | answers a free question about grammar, a word or a handout. **Think harder** sends it to Opus. Answers can be saved to notes linked to the card | Sonnet / Opus |
-| **Quick lookup** | anywhere | English ↔ Croatian lookup with gender and case notes; **Add to my cards** | Haiku |
+| **Quick lookup** | anywhere | English ↔ Croatian lookup with gender and case notes; **Hear it** / Slower for the Croatian word (device voice, revision 4.10); **Add to my cards** | Haiku |
 
 Rules for Claude's output:
 - **Standard Croatian only:** ijekavian, Croatian vocabulary, correct diacritics. Claude is told to say when it is unsure; unsure answers carry a visible "Unsure — ask your teacher" note and go to Questions for my teacher.
