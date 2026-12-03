@@ -22,6 +22,7 @@ Current stage: **Phase 3, Claude buttons.** The real class decks live in the lea
 
 ## Version history
 
+- **0.3.4** (3 Dec 2026): Settings explains that New cards per day counts new cards only (reviews have no limit).
 - **0.3.3** (3 Dec 2026): Quick lookup has Hear it and Slower for the Croatian word.
 - **0.3.2** (3 Dec 2026): "I don't remember" and "I don't know" on typed and meaning cards. Both count as Again; the review log keeps which one. After "I don't know", Teach me this asks Claude to teach the word from scratch; Explain after "I don't remember" gives a memory hook.
 - **0.3.1** (2 Dec 2026): Questions for my teacher: each item can be deleted (tap Delete twice). It is removed on every device.

@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.11 (3 Dec 2026): Settings explains that the daily limit counts new cards only (Section 4.1), asked for by the learner.
 Revision 4.10 (3 Dec 2026): Quick lookup has Hear it and Slower for the Croatian word (Section 4.6), asked for by the learner.
 Revision 4.9 (3 Dec 2026): "I don't remember" and "I don't know" buttons on typed and meaning cards (Section 4.2), asked for by the learner. Both rate Again; the review log records which one, so Problem words and the Progress page can tell forgetting from never learned (Phase 4).
 Revision 4.8 (2 Dec 2026): answers accepted by "Was I right?" apply on every device, not just the one used (Section 4.3), asked for by the learner.
@@ -110,7 +111,7 @@ The 23 present-tense verb sheets and the *Pregled* summary become about 190 card
 ## 4. Features — Approved
 
 ### 4.1 Daily review
-- Opens on **today's reviews**, then new cards up to the daily limit (default 10, adjustable).
+- Opens on **today's reviews**, then new cards up to the daily limit (default 10, adjustable). The limit counts new cards only; reviews have no daily cap, and Settings says so (revision 4.11).
 - **FSRS** schedules every card (default parameters; personal parameters fitted later once there are enough reviews, Section 8). Ratings: Again, Hard, Good, Easy.
 - A session can stop at any point; progress so far is kept.
 - Each card shows the **Tako Lako lesson** it comes from (and the CSOB week for class cards).
