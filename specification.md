@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.9 (3 Dec 2026): "I don't remember" and "I don't know" buttons on typed and meaning cards (Section 4.2), asked for by the learner. Both rate Again; the review log records which one, so Problem words and the Progress page can tell forgetting from never learned (Phase 4).
 Revision 4.8 (2 Dec 2026): answers accepted by "Was I right?" apply on every device, not just the one used (Section 4.3), asked for by the learner.
 Revision 4.7 (2 Dec 2026): the CSOB week setting is removed; only the Tako Lako lesson is set (Sections 2, 3.4), asked for by the learner.
 Revision 4.6 (1 Dec 2026): pictures on cards. Words a picture shows clearly carry an emoji, and get a third card, picture → type the Croatian (Section 4.2), asked for by the learner.
@@ -117,7 +118,7 @@ The 23 present-tense verb sheets and the *Pregled* summary become about 190 card
 ### 4.2 Card types
 | Type | Front | How it's answered |
 |---|---|---|
-| Word / phrase, recognition | Croatian (spoken and shown) | learner picks the meaning from four (the other three are meanings of other cards in the deck) or taps "I don't know"; marked in code |
+| Word / phrase, recognition | Croatian (spoken and shown) | learner picks the meaning from four (the other three are meanings of other cards in the deck) or taps "I don't remember" (cards seen before) or "I don't know"; marked in code |
 | Word / phrase, production | English | learner types the Croatian; marked in code |
 | Listening | Croatian spoken only | learner types what they heard; marked in code |
 | Verb form | person + infinitive (*mi* + *piti*) | learner types the form; marked in code |
@@ -131,7 +132,7 @@ Each word card is tested both ways (recognition and production) as two linked ca
 **Pictures (revision 4.6):** a word that a picture shows clearly (food, animals, objects, colours, numbers, weather, feelings, directions) carries a picture, and also gets a picture card linked to its other two. Pictures are Apple's built-in emoji, so there are no image files, nothing to download and they work offline; each emoji is used for one word only. The picture shows with the English prompt and after a recognition card is answered (not before, so it does not give the meaning away). Real images may come later, as small files kept in `tutor-data`, never Tako Lako's own pictures.
 
 ### 4.3 Marking and diacritics
-- Typed answers are marked **in code** against the card's answer and its accepted alternatives. A typed answer's rating is set from the result (wrong = Again); the learner can raise it to Hard or Good on a near miss.
+- Typed answers are marked **in code** against the card's answer and its accepted alternatives. A typed answer's rating is set from the result (wrong = Again); the learner can raise it to Hard or Good on a near miss. Beside Check, **"I don't remember"** (cards seen before) and **"I don't know"** show the answer and rate Again; the review log keeps which was pressed (`miss: forgot | unknown`). After "I don't know", the first Claude button is **Teach me this** (teach it from scratch); Explain after "I don't remember" gives a memory hook.
 - **Diacritics are strict:** a missing or wrong č / ć / š / ž / đ is a mistake, shown letter by letter. Checked in code, never by Claude.
 - **Helper keys:** on-screen č ć š ž đ buttons and a reminder of the Apple keyboard shortcuts.
 - If the learner thinks their different answer is also right, **"Was I right?"** asks Claude (Section 4.6). If Claude agrees, the answer is added to that card's alternatives on every device (synced through `tutor-data`, revision 4.8) and flagged for the next deck review.

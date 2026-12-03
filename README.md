@@ -22,6 +22,7 @@ Current stage: **Phase 3, Claude buttons.** The real class decks live in the lea
 
 ## Version history
 
+- **0.3.2** (3 Dec 2026): "I don't remember" and "I don't know" on typed and meaning cards. Both count as Again; the review log keeps which one. After "I don't know", Teach me this asks Claude to teach the word from scratch; Explain after "I don't remember" gives a memory hook.
 - **0.3.1** (2 Dec 2026): Questions for my teacher: each item can be deleted (tap Delete twice). It is removed on every device.
 - **0.3.0** (2 Dec 2026): Phase 3, Claude buttons. Settings takes a Claude key (kept on the device only), tests it, and shows estimated spending this month and to date, added up across all devices. After each answer: Explain (after a wrong answer), Was I right? (after a wrong typed answer; if Claude agrees, the answer counts as right from then on and the card can be rated Hard or Good), New sentence (translate a new sentence, Claude marks it), Check my sentence, Ask about this, Ask my teacher and This looks wrong. On the Today screen and during review: Ask the professor (Think harder uses Opus) and Quick lookup (with Add to my cards). Answers Claude is unsure of carry a warning and go to Questions for my teacher, a new screen that also holds flags, saved notes and My cards. Phase 2 leftovers: cards can be edited on the approval screen, and held-back cards can be looked at again and approved.
 - **0.2.12** (2 Dec 2026): Plainer wording on Today when the cards left are for words met today: "N more cards for words you met today are ready tomorrow."

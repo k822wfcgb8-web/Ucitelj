@@ -257,13 +257,27 @@ var Tutor = (function () {
   function done(b, label) { b.disabled = true; b.textContent = '✓ ' + label; }
 
   // ---------- the buttons ----------
-  function explain(c, given) {
-    open({ title: 'Explain', about: Cards.lessonLabel(c), card: c, auto: function () {
-      var q = 'Why was my answer wrong?';
-      call('explain', describeCard(c) + '\n\nThe learner answered: ' + (given ? '"' + given + '"' : '(nothing, or "I don\'t know")') +
-        '\n\nExplain briefly why the correct answer is right and what went wrong: the rule, case or ending involved, if any. ' +
-        'Say which Tako Lako lesson it is taught in' + (c.source ? ' and mention the source line on the card' : '') +
-        '. Finish with one short tip for remembering it.', { question: q + ' (' + cardWord(c) + ')' });
+  // miss: 'unknown' ("I don't know": teach it from scratch) or 'forgot' ("I don't remember": a memory hook).
+  function explain(c, given, miss) {
+    var where = 'Say which Tako Lako lesson it is taught in' + (c.source ? ' and mention the source line on the card' : '') + '. ';
+    var ask, q;
+    if (miss === 'unknown') {
+      q = 'Teach me this';
+      ask = 'The learner pressed "I don\'t know": treat it as new to them. Teach it briefly from scratch: what it means, how it is used, ' +
+        'and any rule, case or ending involved, with one short example sentence and its English. ' + where +
+        'Finish with one short tip for remembering it.';
+    } else if (miss === 'forgot') {
+      q = 'Help me remember this';
+      ask = 'The learner pressed "I don\'t remember": they have learned this before but it slipped away. Remind them briefly what it is, ' +
+        'then give one vivid memory hook (a sound-alike, a picture or a link to a word they know) to make it stick. ' + where;
+    } else {
+      q = 'Why was my answer wrong?';
+      ask = 'The learner answered: ' + (given ? '"' + given + '"' : '(nothing)') +
+        '\n\nExplain briefly why the correct answer is right and what went wrong: the rule, case or ending involved, if any. ' + where +
+        'Finish with one short tip for remembering it.';
+    }
+    open({ title: miss === 'unknown' ? 'Teach me this' : 'Explain', about: Cards.lessonLabel(c), card: c, auto: function () {
+      call('explain', describeCard(c) + '\n\n' + ask, { question: q + ' (' + cardWord(c) + ')' });
     } });
   }
 
@@ -398,7 +412,9 @@ var Tutor = (function () {
     clear(row);
     var ready = Claude.ready();
     if (ready) {
-      if (!info.correct && c.type !== 'soundpair') row.appendChild(button('💡 Explain', function () { explain(c, info.given); }));
+      // After "I don't know" the first button teaches the word (rev 4.9).
+      if (info.miss === 'unknown' && c.type !== 'soundpair') row.appendChild(button('💡 Teach me this', function () { explain(c, '', 'unknown'); }, 'primary'));
+      else if (!info.correct && c.type !== 'soundpair') row.appendChild(button('💡 Explain', function () { explain(c, info.given, info.miss); }));
       if (!info.correct && info.how === 'typed' && info.given) row.appendChild(button('🤔 Was I right?', function () { wasRight(c, info.given, api.accept); }));
       if (c.type !== 'soundpair') {
         row.appendChild(button('✍️ New sentence', function () { newSentence(c); }));

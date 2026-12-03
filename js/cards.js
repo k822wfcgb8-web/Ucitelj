@@ -243,6 +243,8 @@ var Cards = (function () {
       ms: info.ms || 0,             // time spent on the card
       from: before.state, to: after.state, due: after.due
     });
+    // 'forgot' = "I don't remember", 'unknown' = "I don't know" (rev 4.9). Both are rated Again.
+    if (info.miss) log[log.length - 1].miss = info.miss;
     Store.set('reviews', log);
 
     // Take it out of the waiting lists; learning cards stay in the learning list.

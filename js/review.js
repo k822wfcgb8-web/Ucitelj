@@ -159,10 +159,15 @@ var Review = (function () {
     inp.disabled = false;
     show($('type-box'), true);
     show($('check'), true);
+    show($('giveup'), true);
+    // "I don't remember" only makes sense for a card you have seen before.
+    show($('forgot'), !isNew(current));
     show($('keys'), true);
     show($('key-hint'), true);
     inp.focus();
   }
+
+  function isNew(c) { return Cards.stateOf(c.id).state === 'new'; }
 
   // ---------- answering ----------
   // Once answered, hide the typing helpers and the top speaker buttons (the result has its own).
@@ -214,18 +219,27 @@ var Review = (function () {
       box.appendChild(b);
     });
     if (dontKnow) {
-      var d = document.createElement('button');
-      d.type = 'button';
-      d.className = 'pick dunno';
-      d.textContent = "I don't know";
-      d.dataset.value = '';
-      d.addEventListener('click', function () { picked(''); });
-      box.appendChild(d);
+      // Two finer "no" answers (rev 4.9). Both count as Again; the log keeps which one.
+      if (!isNew(current)) box.appendChild(dunno("I don't remember", 'forgot'));
+      box.appendChild(dunno("I don't know", 'unknown'));
     }
     show(box, true);
   }
 
+  function dunno(label, miss) {
+    var d = document.createElement('button');
+    d.type = 'button';
+    d.className = 'pick dunno';
+    d.textContent = label;
+    d.dataset.value = '';
+    d.dataset.miss = miss;
+    d.addEventListener('click', function () { picked('', miss); });
+    return d;
+  }
+
   $('check').addEventListener('click', checkTyped);
+  $('forgot').addEventListener('click', function () { giveUp('forgot'); });
+  $('unknown').addEventListener('click', function () { giveUp('unknown'); });
   $('typed').addEventListener('keydown', function (ev) {
     if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); checkTyped(); }
   });
@@ -240,6 +254,7 @@ var Review = (function () {
     tidy();
     inp.disabled = true;
     show($('check'), false);
+    show($('giveup'), false);
 
     var v = $('verdict');
     v.className = 'verdict ' + (m.correct ? 'pass' : 'fail');
@@ -250,6 +265,33 @@ var Review = (function () {
     else v.textContent = '✗ Not quite';
 
     if (!m.correct && m.typed) drawDiff(m.ops);
+    showTypedAnswer();
+
+    if (m.correct) showRates(FSRS.GOOD, [2, 3, 4], '');
+    else if (m.nearMiss) showRates(FSRS.AGAIN, [1, 2, 3], 'Wrong counts as Again. On a near miss you may choose Hard or Good.');
+    else showRates(FSRS.AGAIN, [1], '');
+    claudeButtons();
+  }
+
+  // "I don't remember" (seen it before, it's gone) or "I don't know" (never really learned it).
+  // Both are Again for the scheduler; the review log keeps which one for the Progress page (spec 4.2, rev 4.9).
+  function giveUp(miss) {
+    if (!current || result) return;
+    var inp = $('typed');
+    result = { how: 'typed', given: '', correct: false, miss: miss };
+    tidy();
+    inp.disabled = true;
+    show($('check'), false);
+    show($('giveup'), false);
+    var v = $('verdict');
+    v.className = 'verdict fail';
+    v.textContent = miss === 'forgot' ? 'It slipped away. Here it is:' : 'New to you? Here it is:';
+    showTypedAnswer();
+    showRates(FSRS.AGAIN, [1], miss === 'forgot' ? 'It comes back soon.' : 'It comes back soon. Explain can teach it to you.');
+    claudeButtons();
+  }
+
+  function showTypedAnswer() {
     $('answer').textContent = current.type === 'fillin' ? (current.example || current.back) : current.back;
     $('answer').setAttribute('lang', 'hr');
     $('note').textContent = current.type === 'verb' ? '' : (current.note || '');
@@ -257,11 +299,6 @@ var Review = (function () {
     show($('hear2'), true); show($('slower2'), true);
     show($('result'), true);
     if (Cards.settings().autoplay) play(false);
-
-    if (m.correct) showRates(FSRS.GOOD, [2, 3, 4], '');
-    else if (m.nearMiss) showRates(FSRS.AGAIN, [1, 2, 3], 'Wrong counts as Again. On a near miss you may choose Hard or Good.');
-    else showRates(FSRS.AGAIN, [1], '');
-    claudeButtons();
   }
 
   // The Claude and teacher buttons under the answer (tutor.js).
@@ -281,10 +318,11 @@ var Review = (function () {
     });
   }
 
-  function picked(o) {
+  function picked(o, miss) {
     if (!current || result) return;
     var ok = o === current._right;
     result = { how: 'tapped', given: o, correct: ok };
+    if (miss) result.miss = miss;
     tidy();
     Array.prototype.forEach.call($('pick-box').children, function (b) {
       b.disabled = true;
@@ -298,7 +336,7 @@ var Review = (function () {
       $('answer').textContent = 'You heard: ' + current._right;
       $('answer').setAttribute('lang', 'hr');
     } else {
-      v.textContent = ok ? '✓ Correct' : (o ? '✗ Not that one' : 'Here it is');
+      v.textContent = ok ? '✓ Correct' : (o ? '✗ Not that one' : miss === 'forgot' ? 'It slipped away. Here it is:' : 'Here it is');
       if (current.pic) $('pic').textContent = current.pic;
       $('answer').textContent = current.front + ' = ' + current.back;
       $('answer').removeAttribute('lang');
