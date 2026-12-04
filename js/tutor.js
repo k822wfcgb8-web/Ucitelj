@@ -442,6 +442,24 @@ var Tutor = (function () {
     show(row, true);
   }
 
+  // Help with problem words (spec 4.5, 4.6): a short story or memory hooks for the words the
+  // learner keeps missing, at the learner's level.
+  function problemHelp(cards) {
+    var words = cards.slice(0, 15).map(cardWord);
+    open({ title: 'Help with problem words', about: words.length + (words.length === 1 ? ' word: ' : ' words: ') + words.join(', '), auto: function () {
+      call('problems', 'These are the learner\'s problem words: cards they keep forgetting.\n- ' + words.join('\n- ') + '\n\n' +
+        'Help the learner remember them. First write a short, simple story in Croatian (5 to 8 sentences) that uses every one of these words, ' +
+        'using otherwise only words the learner has studied, with an English translation after it. Then give one short memory hook ' +
+        '(a sound-alike, an image or a link to English) for each word, one line each.',
+        { question: 'Help with problem words: ' + words.join(', ') });
+    } });
+  }
+  // Add a card to Questions for my teacher without a button to tick (the Problem words list).
+  function askTeacherAbout(c) {
+    record({ kind: 'question', qkind: 'question', id: uid(), text: 'Problem word: ' + cardWord(c) + (c.lesson ? ' (lesson ' + c.lesson + ')' : ''),
+      detail: describeCard(c), card: c.id, deck: c._deck });
+  }
+
   // Answers Claude accepted for a card (used when marking).
   function altsFor(id) { return (Store.get('tutor.alts', {})[id] || []).slice(); }
 
@@ -599,7 +617,7 @@ var Tutor = (function () {
   function openCount() { return list('questions').filter(function (q) { return !q.done; }).length; }
 
   return {
-    afterAnswer: afterAnswer, altsFor: altsFor, myDeck: myDeck, professor: professor, lookup: lookup,
+    afterAnswer: afterAnswer, altsFor: altsFor, problemHelp: problemHelp, askTeacherAbout: askTeacherAbout, cardWord: cardWord, myDeck: myDeck, professor: professor, lookup: lookup,
     isOpen: isOpen, close: close, spendText: spendText, openQuestions: openQuestions, openCount: openCount,
     setOnChange: function (fn) { onChange = fn; }, setOnCardsChange: function (fn) { onCardsChange = fn; }
   };

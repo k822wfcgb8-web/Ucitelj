@@ -23,6 +23,7 @@ var Claude = (function () {
     professor: { tier: 'sonnet', effort: 'medium', maxTokens: 6000, label: 'Ask the professor' },
     harder:    { tier: 'opus',   effort: 'high',   maxTokens: 12000, label: 'Ask the professor (think harder)' },
     lookup:    { tier: 'haiku',  effort: 'low',    maxTokens: 1500, label: 'Quick lookup' },
+    problems:  { tier: 'sonnet', effort: 'medium', maxTokens: 4000, label: 'Help with problem words' },
     test:      { tier: 'haiku',  effort: 'low',    maxTokens: 200,  label: 'Key test' }
   };
 

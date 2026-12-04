@@ -50,10 +50,11 @@ var Review = (function () {
   });
 
   // ---------- start / stop ----------
-  function start(done) {
+  // q: a ready-made queue (a practice session from a filter, progress.js); otherwise today's review.
+  function start(done, q) {
     onFinish = done;
-    queue = Cards.buildQueue(Date.now());
-    session = { count: 0, correct: 0, started: Date.now() };
+    queue = q || Cards.buildQueue(Date.now());
+    session = { count: 0, correct: 0, started: Date.now(), practice: !!queue.practice };
     lastId = null;
     nextCard();
   }
@@ -157,6 +158,7 @@ var Review = (function () {
     var inp = $('typed');
     inp.value = '';
     inp.disabled = false;
+    show(inp, true);
     show($('type-box'), true);
     show($('check'), true);
     show($('giveup'), true);
@@ -164,7 +166,22 @@ var Review = (function () {
     show($('forgot'), !isNew(current));
     show($('keys'), true);
     show($('key-hint'), true);
-    inp.focus();
+    // Say it aloud (spec 4.10): only when switched on for this device and the card may be spoken.
+    var canSay = Cards.settings().aloud && Listen.available() && speakable(current);
+    show($('say'), canSay);
+    $('say').disabled = false;
+    $('say').textContent = '🎤 Say it';
+    $('say-live').textContent = '';
+    show($('say-live'), false);
+    if (!canSay) inp.focus();
+  }
+
+  // Which cards may be answered by speaking: the deck says so (aloud), and verb forms
+  // (spec 4.2 lists them). Cards from My cards and the sample deck have no flag: their
+  // English-to-Croatian and picture cards may be spoken.
+  function speakable(c) {
+    if (c.aloud === true || c.type === 'verb') return true;
+    return c.aloud === undefined && (c.type === 'production' || c.type === 'picture');
   }
 
   function isNew(c) { return Cards.stateOf(c.id).state === 'new'; }
@@ -238,6 +255,7 @@ var Review = (function () {
   }
 
   $('check').addEventListener('click', checkTyped);
+  $('say').addEventListener('click', sayIt);
   $('forgot').addEventListener('click', function () { giveUp('forgot'); });
   $('unknown').addEventListener('click', function () { giveUp('unknown'); });
   $('typed').addEventListener('keydown', function (ev) {
@@ -272,6 +290,65 @@ var Review = (function () {
     else showRates(FSRS.AGAIN, [1], '');
     claudeButtons();
   }
+
+  // ---------- Say it aloud (spec 4.10) ----------
+  // Safari turns speech into text (Apple dictation, listen.js); the text is marked in code like a
+  // typed answer, except that diacritics are not strict: dictation picks the nearest real word and
+  // cannot reliably tell č from ć. Pronunciation is never judged.
+  var listening = false;
+  function sayIt() {
+    if (!current || result || listening) return;
+    var c = current;
+    listening = true;
+    Speak.stop();
+    var btn = $('say'), live = $('say-live');
+    btn.disabled = true;
+    btn.textContent = '🎤 Listening… say it now';
+    live.textContent = '';
+    show(live, true);
+    Listen.once({ onEvent: function (name, detail) {
+      if (current !== c) return;
+      if (name === 'words' && detail) live.textContent = 'Hearing: ' + detail;
+      if (name === 'retry') live.textContent = 'Starting the microphone again…';
+    } }).then(function (r) {
+      listening = false;
+      if (current !== c || result) return;
+      btn.disabled = false;
+      btn.textContent = '🎤 Say it again';
+      if (!r.texts.length) {
+        live.textContent = Listen.explain(r.error || 'no-speech') + ' You can also type the answer.';
+        return;
+      }
+      markSpoken(r.texts);
+    });
+  }
+
+  function markSpoken(texts) {
+    var answers = [current.back].concat(current.alt || [], Tutor.altsFor(current.id));
+    var plainAnswers = answers.filter(Boolean).map(Marking.plain);
+    var cand = texts.map(function (t) { return { text: t, m: Marking.mark(Marking.plain(t), plainAnswers) }; });
+    var best = cand.filter(function (x) { return x.m.correct; })[0] ||
+      cand.slice().sort(function (a, b) { return dist(a.m) - dist(b.m); })[0];
+    var m = best.m;
+    result = { how: 'spoken', given: best.text, heard: texts.slice(), correct: m.correct };
+    tidy();
+    var inp = $('typed');
+    inp.disabled = true;
+    show(inp, false);       // nothing was typed: the box would only look empty
+    show($('check'), false);
+    show($('giveup'), false);
+    show($('say'), false);
+    $('say-live').textContent = 'You said: ' + best.text + (texts.length > 1 && !m.correct ? '  (also heard: ' + texts.filter(function (x) { return x !== best.text; }).join(' / ') + ')' : '');
+    var v = $('verdict');
+    v.className = 'verdict ' + (m.correct ? 'pass' : 'fail');
+    v.textContent = m.correct ? '✓ Correct (spoken)' : m.nearMiss ? '✗ Close, but not quite' : '✗ Not quite';
+    showTypedAnswer();
+    if (m.correct) showRates(FSRS.GOOD, [2, 3, 4], 'Spoken answers are marked by the words heard, not the accent.');
+    else if (m.nearMiss) showRates(FSRS.AGAIN, [1, 2, 3], 'Dictation can mishear. If you said it right, you may choose Hard or Good.');
+    else showRates(FSRS.AGAIN, [1], 'Wrong counts as Again. If dictation misheard you, type the answer next time.');
+    claudeButtons();
+  }
+  function dist(m) { return m.ops.filter(function (o) { return o.op !== 'match'; }).length; }
 
   // "I don't remember" (seen it before, it's gone) or "I don't know" (never really learned it).
   // Both are Again for the scheduler; the review log keeps which one for the Progress page (spec 4.2, rev 4.9).

@@ -58,6 +58,20 @@
       </div>
     </div>
     <div class="card">
+      <h2>Practice and progress</h2>
+      <div class="row">
+        <button type="button" id="h-progress">📈 Progress</button>
+        <button type="button" id="h-problems">⚠︎ Problem words</button>
+        <button type="button" id="h-print">🖨 Word list</button>
+      </div>
+      <label>Extra practice
+        <select id="pr-filter"></select>
+      </label>
+      <button type="button" id="pr-go">Practice these (up to 20 cards)</button>
+      <p class="hint small">Cards from your choice that are due come first, then others you have started. No new cards. Answers count as normal reviews.</p>
+      <p class="hint" id="pr-msg"></p>
+    </div>
+    <div class="card">
       <h2>Your decks</h2>
       <div id="deck-list"></div>
       <p class="hint" id="h-lesson"></p>
@@ -104,6 +118,9 @@
         </div>
         <p class="hint small" id="key-hint">Or on the keyboard: touch and hold c, s, z or d (on the Mac, hold the key down) and pick the letter. A Croatian keyboard has them all.</p>
         <button type="button" id="check" class="primary big">Check</button>
+        <!-- Say it aloud (spec 4.10): only when switched on in Settings on this device -->
+        <button type="button" id="say" class="big say-btn" hidden>🎤 Say it</button>
+        <p class="hint" id="say-live" hidden></p>
         <!-- finer "no" answers (rev 4.9): both count as Again; the review log keeps which one -->
         <div class="row center giveup" id="giveup">
           <button type="button" id="forgot" class="quiet">I don't remember</button>
@@ -195,6 +212,87 @@
     </div>
   </section>
 
+  <!-- ========== Progress (spec 4.8) ========== -->
+  <section id="progress" class="screen" hidden>
+    <div class="row"><button type="button" class="back">← Back</button></div>
+    <div class="card">
+      <h2>Course</h2>
+      <p id="p-course" class="status"></p>
+      <p id="p-track" class="status"></p>
+      <div id="p-chart" class="chart-box"></div>
+      <p class="hint small"><span class="key-goal">— goal</span> &nbsp; <span class="key-mine">— lessons you have reached</span> &nbsp; A lesson counts as done once you have started all its cards.</p>
+    </div>
+    <div class="card">
+      <h2>Remembering</h2>
+      <p id="p-ret" class="status"></p>
+      <p id="p-due" class="status"></p>
+    </div>
+    <div class="card">
+      <h2>Cards</h2>
+      <div class="table-wrap">
+        <table class="p-table">
+          <thead><tr><th></th><th>Learned</th><th>Learning</th><th>Not started</th><th>Later lessons</th></tr></thead>
+          <tbody id="p-cards"></tbody>
+        </table>
+      </div>
+      <p class="hint small">Learned: in long-term review. Learning: still in the first short steps, or relearning after a slip. Later lessons: approved, but they open when you reach their lesson.</p>
+    </div>
+    <div class="card">
+      <h2>Problem words</h2>
+      <p id="p-problems" class="status"></p>
+      <div class="row"><button type="button" id="p-go-problems">Open the list</button></div>
+    </div>
+    <div class="card">
+      <h2>Time and streak</h2>
+      <p id="p-time" class="status"></p>
+      <p class="hint small">Time is the time spent on cards (at most 2 minutes counted per card), from every device.</p>
+    </div>
+    <div class="card">
+      <h2>Claude spending (estimated)</h2>
+      <div id="p-spend" class="spend"></div>
+    </div>
+  </section>
+
+  <!-- ========== Problem words (spec 4.5) ========== -->
+  <section id="problems" class="screen" hidden>
+    <div class="row"><button type="button" class="back">← Back</button></div>
+    <div class="card">
+      <h2>Problem words</h2>
+      <p id="pw-intro"></p>
+      <div class="row">
+        <button type="button" id="pw-practice" class="primary">Practice them now</button>
+        <button type="button" id="pw-help">💡 Help with problem words</button>
+      </div>
+      <p id="pw-msg" class="hint"></p>
+      <div id="pw-list"></div>
+      <details id="pw-watch-box" class="q-group" hidden>
+        <summary id="pw-watch-sum"></summary>
+        <p class="hint small">Forgotten two or three times, or missed four times or more in all. Practising them now can stop them becoming problem words.</p>
+        <div id="pw-watch"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ========== Print view (spec 7.6) ========== -->
+  <section id="print" class="screen" hidden>
+    <div class="no-print">
+      <div class="row"><button type="button" class="back">← Back</button></div>
+      <div class="card">
+        <h2>Word list to print</h2>
+        <label>Deck <select id="pv-deck"></select></label>
+        <label class="check"><input id="pv-open" type="checkbox" checked> Only lessons I have reached</label>
+        <label class="check"><input id="pv-notes" type="checkbox"> Show the card notes</label>
+        <button type="button" id="pv-print" class="primary big">🖨 Print or save as PDF</button>
+        <p class="hint small">Safari opens its print window. To save a PDF, choose PDF there.</p>
+      </div>
+    </div>
+    <div class="print-page">
+      <h2 id="pv-title"></h2>
+      <p id="pv-count" class="hint small"></p>
+      <table class="pv-table"><tbody id="pv-rows"></tbody></table>
+    </div>
+  </section>
+
   <!-- ========== Session done ========== -->
   <section id="done" class="screen" hidden>
     <div class="card">
@@ -256,6 +354,13 @@
         <input id="s-new" type="number" min="0" max="100" step="1" inputmode="numeric">
       </label>
       <p class="hint small">New cards only. Reviews have no limit: every card that is due comes up. Most words are two cards (Croatian to English and back), so 20 new cards is about 10 words. Each new card comes back over the next days, so more new cards today means more reviews later. Study more on Today adds 5 for today only.</p>
+    </div>
+
+    <div class="card">
+      <h2>Speaking (optional)</h2>
+      <label class="check"><input id="s-aloud" type="checkbox"> Answer by speaking on this device</label>
+      <p class="hint">Adds a 🎤 Say it button on English → Croatian, picture and verb cards. Safari's Croatian dictation writes down what you say and the app marks the words. It does not judge your accent, and č / ć are not marked strictly when spoken. You can always type instead. Needs Siri &amp; Dictation switched on and the internet (dictation goes through Apple).</p>
+      <p id="s-aloud-msg" class="status"></p>
     </div>
 
     <div class="card">
@@ -336,6 +441,7 @@
 <script src="js/version.js"></script>
 <script src="js/store.js"></script>
 <script src="js/speak.js"></script>
+<script src="js/listen.js"></script>
 <script src="js/fsrs.js"></script>
 <script src="js/marking.js"></script>
 <script src="decks/sample.js"></script>
@@ -345,6 +451,7 @@
 <script src="js/claude.js"></script>
 <script src="js/tutor.js"></script>
 <script src="js/review.js"></script>
+<script src="js/progress.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

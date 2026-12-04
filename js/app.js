@@ -11,13 +11,16 @@
   $('version').textContent = 'Version ' + APP_VERSION;
 
   // ---------- screens ----------
-  var SCREENS = ['home', 'review', 'done', 'settings', 'approve', 'questions'];
+  var SCREENS = ['home', 'review', 'done', 'settings', 'approve', 'questions', 'progress', 'problems', 'print'];
   function go(name) {
     SCREENS.forEach(function (s) { $(s).hidden = s !== name; });
     window.scrollTo(0, 0);
     if (name === 'home') renderHome();
     if (name === 'settings') renderSettings();
     if (name === 'questions') Tutor.openQuestions();
+    if (name === 'progress') Progress.render();
+    if (name === 'problems') Progress.renderProblems();
+    if (name === 'print') Progress.renderPrintChoices();
     if (name === 'review') $('rev-tools').hidden = !Claude.ready();
   }
   Array.prototype.forEach.call(document.querySelectorAll('.back'), function (b) {
@@ -50,6 +53,7 @@
     return Library.sync(opts).then(function (r) {
       if (r.changed) loadDecks();
       if (r.changed && !$('questions').hidden) Tutor.openQuestions();
+      if (r.changed && !$('progress').hidden) Progress.render();
       if (!$('home').hidden) renderHome();
       if (!$('settings').hidden) renderSyncStatus();
       return r;
@@ -129,6 +133,11 @@
     $('h-claude').hidden = !ready;
     $('h-claude-hint').textContent = ready ? 'Claude buttons also appear under each card after you answer.' :
       !Claude.hasKey() ? 'Add your Claude key in Settings to use the tutor buttons.' : 'Claude buttons need an internet connection.';
+    // Practice and progress (Phase 4)
+    var np = Progress.problemCount();
+    $('h-problems').textContent = '⚠︎ Problem words' + (np ? ' (' + np + ')' : '');
+    Progress.renderPractice();
+
     var nq = Tutor.openCount();
     $('h-questions').textContent = '❓ Questions for my teacher' + (nq ? ' (' + nq + ')' : '');
 
@@ -357,9 +366,22 @@
     Review.start(sessionDone);
   });
 
+  // Extra practice from a filter or the Problem words list (progress.js, spec 3.4 and 4.5).
+  Progress.init({
+    practice: function (q) {
+      Speak.croatianVoices();
+      go('review');
+      Review.start(sessionDone, q);
+    }
+  });
+  $('h-progress').addEventListener('click', function () { go('progress'); });
+  $('h-problems').addEventListener('click', function () { go('problems'); });
+  $('h-print').addEventListener('click', function () { go('print'); });
+  $('p-go-problems').addEventListener('click', function () { go('problems'); });
+
   function sessionDone(s, nextAt) {
     var mins = Math.max(1, Math.round((Date.now() - s.started) / 60000));
-    $('done-title').textContent = s.count ? 'Well done!' : 'Session ended';
+    $('done-title').textContent = s.count ? (s.practice ? 'Practice done' : 'Well done!') : 'Session ended';
     var text = s.count ? s.count + (s.count === 1 ? ' card' : ' cards') + ' in about ' + mins + ' min, ' +
       Math.round(100 * s.correct / s.count) + '% right.' : 'No cards reviewed.';
     if (nextAt) text += ' Cards you are learning come back in ' + FSRS.describeDelay(nextAt - Date.now()) + '.';
@@ -392,6 +414,10 @@
     $('s-rate-val').textContent = '(' + Number(s.rate).toFixed(1) + '×)';
     $('s-auto').checked = !!s.autoplay;
     $('s-sample').checked = !!s.sample;
+    $('s-aloud').checked = !!s.aloud;
+    $('s-aloud').disabled = !Listen.available();
+    $('s-aloud-msg').textContent = Listen.available() ? '' : 'This browser has no speech recognition, so speaking is not available here.';
+    $('s-aloud-msg').className = 'status' + (Listen.available() ? '' : ' warn');
 
     // Where I am
     var st = Library.study();
@@ -521,6 +547,7 @@
     $('s-rate-val').textContent = '(' + r.toFixed(1) + '×)';
     Cards.saveSetting('rate', r);
   });
+  $('s-aloud').addEventListener('change', function () { Cards.saveSetting('aloud', $('s-aloud').checked); });
   $('s-auto').addEventListener('change', function () { Cards.saveSetting('autoplay', $('s-auto').checked); });
   $('s-voice-test').addEventListener('click', function () {
     Speak.say('Dobar dan, kako ste?', { rate: Cards.settings().rate });

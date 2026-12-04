@@ -8,7 +8,7 @@ var Cards = (function () {
 
   var DAY_START_HOUR = 4;          // a study day runs from 4 am to 4 am
   var LEARN_AHEAD = 20 * 60 * 1000; // at the end, show learning cards up to 20 min early
-  var DEFAULTS = { newPerDay: 10, rate: 1, autoplay: true, sample: false };
+  var DEFAULTS = { newPerDay: 10, rate: 1, autoplay: true, sample: false, aloud: false };
 
   var decks = [];      // [{ deck, title, cards: [...] }]
   var byId = {};
@@ -196,6 +196,21 @@ var Cards = (function () {
     return { done: true, nextAt: lrn.length ? st[lrn[0].id].due : null };
   }
 
+  // A practice session for a filter (spec 3.4: by unit, verbs only, class cards only, problem words only).
+  // Cards of the filter that are due come first; then, up to the limit, other cards of the filter
+  // that have been started, soonest due first ("practice ahead"). No new cards: those come in the
+  // normal review, lesson by lesson. Answers are rated and scheduled as usual.
+  function practiceQueue(match, now, limit) {
+    var st = states();
+    var end = endOfDay(now);
+    var started = studyCards().filter(function (c) { var s = st[c.id]; return s && s.state !== 'new' && match(c, s); });
+    started.sort(function (a, b) { return st[a.id].due - st[b.id].due; });
+    var due = started.filter(function (c) { return st[c.id].due < end; });
+    var rest = started.filter(function (c) { return st[c.id].due >= end; });
+    var pick = due.concat(rest.slice(0, Math.max(0, (limit || 20) - due.length)));
+    return { reviews: pick, learning: [], fresh: [], practice: true, dueCount: due.length };
+  }
+
   function counts(queue) {
     return { learning: queue.learning.length, reviews: queue.reviews.length, fresh: queue.fresh.length };
   }
@@ -237,7 +252,7 @@ var Cards = (function () {
     var log = Store.get('reviews', []);
     log.push({
       card: c.id, deck: c._deck, t: now, rating: grade, dev: rules.device, up: false,
-      how: info.how,                // 'typed', 'tapped' or 'self' (spoken comes in Phase 4)
+      how: info.how,                // 'typed', 'tapped' or 'spoken' (Say it aloud, spec 4.10)
       given: info.given || '',      // what was typed or tapped
       correct: info.correct === undefined ? null : info.correct,
       ms: info.ms || 0,             // time spent on the card
@@ -245,6 +260,8 @@ var Cards = (function () {
     });
     // 'forgot' = "I don't remember", 'unknown' = "I don't know" (rev 4.9). Both are rated Again.
     if (info.miss) log[log.length - 1].miss = info.miss;
+    // Spoken answers keep everything Safari heard (spec 7.2), for a later speech lab.
+    if (info.heard && info.heard.length) log[log.length - 1].heard = info.heard.slice(0, 5);
     Store.set('reviews', log);
 
     // Take it out of the waiting lists; learning cards stay in the learning list.
@@ -331,7 +348,7 @@ var Cards = (function () {
     settings: settings, saveSetting: saveSetting, aimFor: aimFor, lessonLabel: lessonLabel, nextNew: nextNew, availableNew: availableNew,
     loadDecks: loadDecks, card: card, allCards: allCards, studyCards: studyCards, deckCards: deckCards,
     poolDecks: poolDecks, stateOf: stateOf, today: today, buildQueue: buildQueue, next: next, counts: counts,
-    answer: answer, overview: overview, resetDeck: resetDeck, endOfDay: endOfDay,
+    answer: answer, overview: overview, practiceQueue: practiceQueue, dayKey: dayKey, dayStart: dayStart, states: states, resetDeck: resetDeck, endOfDay: endOfDay,
     extraToday: extraToday, addExtra: addExtra, notStarted: notStarted,
     mergeRecords: mergeRecords, rebuild: rebuild
   };

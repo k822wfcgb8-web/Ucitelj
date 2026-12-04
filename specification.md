@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.12 (4 Dec 2026): how the Phase 4 features work, written while building them (Sections 3.4, 4.5, 4.8, 4.10), agreed by the learner: filters are extra practice sessions, problem words show why they were missed with a "getting close" list, the Progress page's lessons done and goal line are defined, and Say it aloud's cards and rating are set.
 Revision 4.11 (3 Dec 2026): Settings explains that the daily limit counts new cards only (Section 4.1), asked for by the learner.
 Revision 4.10 (3 Dec 2026): Quick lookup has Hear it and Slower for the Croatian word (Section 4.6), asked for by the learner.
 Revision 4.9 (3 Dec 2026): "I don't remember" and "I don't know" buttons on typed and meaning cards (Section 4.2), asked for by the learner. Both rate Again; the review log records which one, so Problem words and the Progress page can tell forgetting from never learned (Phase 4).
@@ -97,7 +98,7 @@ If Tako Lako and CSOB give different forms, spellings or vocabulary for the same
 - **Class deck:** the CSOB words and phrases, each unlocking with its Tako Lako lesson (Section 3.2).
 - **Verb deck:** all verb cards; a verb's cards unlock only when Tako Lako reaches that verb (the lesson in the table above, or the earlier lesson where the book first uses it), never earlier because of a CSOB week.
 - **My cards:** cards the learner adds from lookups or from Claude (Section 4.6).
-- Filters: by unit, verbs only, class (CSOB) cards only, problem words only.
+- Filters: by unit, verbs only, class (CSOB) cards only, problem words only (and My cards). A filter starts an **extra practice** session from Today (revision 4.12): that filter's cards that are due come first, then other cards of the filter already started, soonest due first, up to 20. No new cards (those keep coming lesson by lesson in the daily review). Answers are rated and scheduled as normal reviews.
 
 ### 3.5 Verb sheets
 The 23 present-tense verb sheets and the *Pregled* summary become about 190 cards:
@@ -147,6 +148,7 @@ Each word card is tested both ways (recognition and production) as two linked ca
 ### 4.5 Problem words
 - Cards the learner keeps missing ("leeches", FSRS lapses ≥ 4) go to a **Problem words** list.
 - From the list: practice them now, ask Claude for help with them (Section 4.6), or add them to **Questions for my teacher**.
+- Each problem word shows how often it was "I don't remember", "I don't know" or a wrong answer (revision 4.9's review log), so forgetting can be told from never learning. A **getting close** list holds cards forgotten two or three times, or missed four times or more in all (revision 4.12).
 
 ### 4.6 Claude in the app
 Every Claude feature starts from a button the learner presses. Each one is told the learner's current lesson and what they have already learned, and is asked to stay inside it. Replies are shown as plain text (Section 7.4). If there is no key or no internet, the buttons are hidden and the rest of the app works.
@@ -170,7 +172,7 @@ Rules for Claude's output:
 A list the learner can add any card, Claude reply or problem word to, to take to class. Unsure Claude replies and "This looks wrong" flags go there too. The teacher is the Croatian expert in the loop.
 
 ### 4.8 Progress page
-- **Course:** current Tako Lako lesson, lessons done of 111, and an **on-track line** for the pace goal (Section 1), with the expected finish date.
+- **Course:** current Tako Lako lesson, lessons done of 111, and an **on-track line** for the pace goal (Section 1), with the expected finish date. (Revision 4.12) A lesson counts as done once all its open cards have been started, so lessons done is every lesson before the one new cards come from now. The goal line runs from the first answer on a class card at 2 lessons a week; the chart also shows the furthest lesson reached over time. The expected finish date comes from the pace so far, once there are two weeks of study.
 - **Retention:** % correct over the last 30 days; cards due in the next 7 days.
 - **Cards:** learned / learning / new, per unit and for the verb deck.
 - **Problem words** count, with a link to the list.
@@ -185,6 +187,7 @@ Added only if the Phase 0 speech test passes on the learner's devices (Section 8
 - **Say it aloud:** a production card can be answered by speaking instead of typing. Safari turns the speech into text, and the text is marked in code like a typed answer, so the right word with the right ending counts.
 - **What it can't do:** it reports the words it heard, not how good the accent was. It guesses the nearest real word, so it cannot reliably tell close sounds apart (*č* / *ć*). The app never claims to judge pronunciation. Diacritics are not marked strictly on spoken answers; sound-pair cards (4.2) cover those sounds.
 - **Always optional:** a Settings switch turns spoken answers on or off per device, and any spoken card can be answered by typing instead.
+- **Which cards and how they are rated (revision 4.12):** a 🎤 Say it button shows on English → Croatian, picture and verb-form cards (the deck's `aloud` flag, plus every verb form). Every alternative Safari heard is checked and the best is kept. A wrong spoken answer counts as Again, and a near miss may be raised to Hard or Good, as for typing.
 - **Foundation for a later speech lab:** speaking goes through one listening module (Section 7.2), every spoken attempt is saved with what was heard, and cards say whether they can be spoken. A future lab (shadowing, role-play with Claude, listen and answer) can be built on these without changing cards or sync.
 
 ---
