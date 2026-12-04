@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.14 (4 Dec 2026): the approval screen lists only the cards that need a look, flagged as unsure or changed since approved, and one tap approves them with the rest (Section 5.2), asked for by the learner because decks of a thousand cards are too long to check one by one.
 Revision 4.13 (4 Dec 2026): stretch (T2/T3) cards are dropped from Build Phase 4 (Section 8), agreed by the learner. Since revision 4.4 the matching CSOB tier is chosen when a deck is prepared, so no card carries a tier to switch on.
 Revision 4.12 (4 Dec 2026): how the Phase 4 features work, written while building them (Sections 3.4, 4.5, 4.8, 4.10), agreed by the learner: filters are extra practice sessions, problem words show why they were missed with a "getting close" list, the Progress page's lessons done and goal line are defined, and Say it aloud's cards and rating are set.
 Revision 4.11 (3 Dec 2026): Settings explains that the daily limit counts new cards only (Section 4.1), asked for by the learner.
@@ -204,6 +205,7 @@ Added only if the Phase 0 speech test passes on the learner's devices (Section 8
 ### 5.2 Deck approval
 - The app shows each new deck on an **approval screen**: every card, the sources it came from, any source differences (Section 3.3), and everything marked unsure.
 - The learner can approve all, edit a card, or hold a card back. Only approved cards are studied.
+- **Flagged cards only (revision 4.14):** the screen lists just the cards that need a look: new cards Claude was unsure of (marked on the card with a reason, or named in the deck's unsure notes) and approved cards whose text changed in a newer deck version. One tap approves them together with every other new card; those can still be opened and looked through first. Mistakes found later are flagged from the card with This looks wrong (Section 4.6).
 - "This looks wrong" flags and "from Claude" cards are shown on the next approval screen.
 
 ### 5.3 Models and cost

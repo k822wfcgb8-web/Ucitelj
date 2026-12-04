@@ -90,10 +90,25 @@ var Library = (function () {
 
   // ---------- approvals ----------
   // approvals[deck] = { version, ok: [card ids], held: [card ids] }
-  function approvals() { return Store.get('approvals', {}); }
+  // Kept in memory as well: the review queue asks about every card, and reading the saved
+  // copy each time made big decks slow (0.4.2).
+  var apCache = null, okSet = null;
+  function approvals() {
+    if (!apCache) apCache = Store.get('approvals', {});
+    return apCache;
+  }
+  function saveApprovals(all) {
+    Store.set('approvals', all);
+    apCache = all;
+    okSet = null;
+  }
   function isApproved(c) {
-    var a = approvals()[c._deck];
-    return !!(a && a.ok.indexOf(c.id) >= 0);
+    if (!okSet) {
+      okSet = {};
+      var all = approvals();
+      for (var d in all) all[d].ok.forEach(function (id) { okSet[d + '\u0001' + id] = true; });
+    }
+    return !!okSet[c._deck + '\u0001' + c.id];
   }
   // Cards in a deck that have not been approved or held back yet.
   function pending(d) {
@@ -101,7 +116,58 @@ var Library = (function () {
     return d.cards.filter(function (c) { return a.ok.indexOf(c.id) < 0 && a.held.indexOf(c.id) < 0; });
   }
   function pendingDecks() {
-    return deckList().filter(function (d) { return pending(d).length > 0; });
+    return deckList().filter(function (d) { return pending(d).length > 0 || changed(d).length > 0; });
+  }
+
+  // ---------- which cards need a look (spec 5.2, rev 4.14) ----------
+  // A short fingerprint of what a card asks and accepts, taken from the deck file as downloaded
+  // (not the learner's own edits). It is saved when a card is approved, so a later deck version
+  // that changes an approved card can show it again.
+  function sig(c) {
+    var t = [c.type, c.front, c.back, (c.alt || []).join('|'), c.pic || '', c.example || ''].join('\u0001');
+    var h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function rawCards(deckId) {
+    var d = decks()[deckId];
+    return d && Array.isArray(d.cards) ? d.cards : [];
+  }
+  // Approved cards whose text changed in a newer deck version (shown with the learner's edits laid over).
+  function changed(d) {
+    var a = approvals()[d.deck];
+    if (!a || !a.sig) return [];
+    var now = {};
+    rawCards(d.deck).forEach(function (c) { now[c.id] = sig(c); });
+    return d.cards.filter(function (c) {
+      return a.ok.indexOf(c.id) >= 0 && a.sig[c.id] && now[c.id] && a.sig[c.id] !== now[c.id];
+    });
+  }
+  // The Croatian a card is about.
+  function croatian(c) {
+    if (c.type === 'recognition' || c.type === 'listening') return c.front;
+    if (c.type === 'fillin') return c.example || c.back;
+    return c.back;
+  }
+  function norm(x) { return ' ' + String(x || '').toLocaleLowerCase('hr').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' '; }
+  // The Croatian quoted in the deck's notes: text in quotes or brackets. The notes are in
+  // English, so plain words in them (most, luka) must not count as Croatian.
+  function quoted(note) {
+    var out = [], re = /'([^']+)'|"([^"]+)"|‘([^’]+)’|“([^”]+)”|\(([^)]+)\)/g, m;
+    while ((m = re.exec(String(note || '')))) out.push(norm(m[1] || m[2] || m[3] || m[4] || m[5]));
+    return out;
+  }
+  // New cards that need the learner's eye: the deck marks them (check: "why"), or their
+  // Croatian is quoted in one of the deck's "Claude was not sure about" notes.
+  function flagged(d, cards) {
+    var notes = [];
+    (d.unsure || []).forEach(function (n) { notes = notes.concat(quoted(n)); });
+    return cards.filter(function (c) {
+      if (c.check) return true;
+      var hr = norm(croatian(c));
+      if (hr.trim().length < 4) return false;
+      return notes.some(function (n) { return n.indexOf(hr) >= 0; });
+    });
   }
   function held(d) {
     var a = approvals()[d.deck];
@@ -118,20 +184,34 @@ var Library = (function () {
       a.ok = a.ok.filter(function (x) { return x !== id; });
     });
     a.version = Math.max(a.version || 0, e.version || 0);
+    if (e.sigs) { a.sig = a.sig || {}; for (var k in e.sigs) a.sig[k] = e.sigs[k]; }
     all[e.deck] = a;
   }
+  // okIds are saved with their fingerprints, and so are earlier approved cards that have none yet
+  // (approved before version 0.4.2), so later changes to any of them show up.
   function approve(deckId, version, okIds, heldIds) {
-    var e = { kind: 'approve', deck: deckId, version: version, ok: okIds, held: heldIds, t: Date.now(), dev: deviceId() };
+    var before = approvals()[deckId] || { ok: [], sig: {} };
+    var known = before.sig || {};
+    var want = {};
+    okIds.forEach(function (id) { want[id] = true; });
+    before.ok.forEach(function (id) { if (!known[id]) want[id] = true; });
+    (heldIds || []).forEach(function (id) { delete want[id]; });
+    var sigs = {};
+    rawCards(deckId).forEach(function (c) { if (want[c.id]) sigs[c.id] = sig(c); });
+    var e = { kind: 'approve', deck: deckId, version: version, ok: okIds, held: heldIds, sigs: sigs, t: Date.now(), dev: deviceId() };
     var all = approvals();
     applyApproval(all, e);
-    Store.set('approvals', all);
+    saveApprovals(all);
     queueEvent(e);
   }
 
   // ---------- where the learner is ----------
+  var studyCache;
   function study() {
-    var s = Store.get('study', null);
-    return s || { lesson: firstLesson(), csob: 0, t: 0 };
+    if (studyCache === undefined) studyCache = Store.get('study', null);
+    // No lesson set yet: start at the first lesson of the decks (worked out once, not per card).
+    if (!studyCache) studyCache = { lesson: firstLesson(), csob: 0, t: 0, guess: true };
+    return studyCache;
   }
   function firstLesson() {
     var l = lessons();
@@ -140,6 +220,7 @@ var Library = (function () {
   function setStudy(lesson, csob) {
     var s = { lesson: lesson, csob: csob, t: Date.now() };
     Store.set('study', s);
+    studyCache = s;
     queueEvent({ kind: 'study', lesson: lesson, csob: csob, t: s.t, dev: deviceId() });
   }
   // Every lesson named in the decks, in course order.
@@ -186,8 +267,8 @@ var Library = (function () {
       else if (e.kind === 'edit') applyEdit(e);
       else if (handlers[e.kind]) { try { handlers[e.kind](e, false); } catch (err) { /* skip a bad event */ } }
     });
-    Store.set('approvals', all);
-    if (s) Store.set('study', s);
+    saveApprovals(all);
+    if (s) { Store.set('study', s); studyCache = s; }
   }
 
   // ---------- sync ----------
@@ -358,7 +439,7 @@ var Library = (function () {
   return {
     deviceId: deviceId, decks: decks, deckList: deckList,
     editCard: editCard, edits: edits, onEvent: onEvent, addEvent: addEvent,
-    approvals: approvals, isApproved: isApproved, pending: pending, pendingDecks: pendingDecks, held: held, approve: approve,
+    approvals: approvals, isApproved: isApproved, pending: pending, pendingDecks: pendingDecks, held: held, approve: approve, changed: changed, flagged: flagged,
     study: study, setStudy: setStudy, lessons: lessons, compareLessons: compareLessons, unlocked: unlocked,
     sync: sync, status: status, tokenDaysLeft: tokenDaysLeft
   };

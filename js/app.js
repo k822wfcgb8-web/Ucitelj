@@ -150,9 +150,16 @@
     var pend = Library.pendingDecks();
     $('approve-card').hidden = !pend.length;
     if (pend.length) {
-      var n = Library.pending(pend[0]).length;
-      $('approve-text').textContent = pend[0].title + ': ' + n + (n === 1 ? ' card needs' : ' cards need') +
-        ' your OK before you can study ' + (n === 1 ? 'it.' : 'them.') + (pend.length > 1 ? ' (' + (pend.length - 1) + ' more deck after this.)' : '');
+      var pn = Library.pending(pend[0]);
+      var n = pn.length, nf = Library.flagged(pend[0], pn).length, nc = Library.changed(pend[0]).length;
+      var bits = [];
+      if (n) bits.push(n + (n === 1 ? ' new card' : ' new cards'));
+      if (nc) bits.push(nc + (nc === 1 ? ' changed card' : ' changed cards'));
+      var look = nf + nc;
+      $('approve-text').textContent = pend[0].title + ': ' + bits.join(' and ') + '. ' +
+        (!look ? 'Nothing was flagged: one tap approves them.' : look >= n + nc ? 'Look through ' + (look === 1 ? 'it' : 'them') + ' first.' :
+          look + (look === 1 ? ' needs' : ' need') + ' a look first; the rest are approved with one tap.') +
+        (pend.length > 1 ? ' (' + (pend.length - 1) + ' more deck after this.)' : '');
     }
 
     // Sync line
@@ -180,7 +187,7 @@
   // ---------- Approve (spec 5.2) ----------
   // mode 'pending': new cards waiting for an OK. mode 'held': cards held back earlier,
   // shown unticked so any of them can be approved now.
-  var apDeck = null, apMode = 'pending';
+  var apDeck = null, apMode = 'pending', apRest = [], apChanged = [];
   var KIND = { recognition: 'Croatian → meaning', production: 'English → Croatian', listening: 'Listening',
     verb: 'Verb form', fillin: 'Fill the gap', soundpair: 'Sound pair', picture: 'Picture' };
   function heldDecks() { return Library.deckList().filter(function (d) { return Library.held(d).length > 0; }); }
@@ -193,12 +200,22 @@
     if (apMode === 'held') {
       var h = Library.held(apDeck);
       cards = apDeck.cards.filter(function (c) { return h.indexOf(c.id) >= 0; });
-    } else cards = Library.pending(apDeck);
+    } else {
+      // Only the cards that need a look are listed (spec 5.2, rev 4.14): new cards Claude flagged,
+      // and approved cards whose text changed. The other new cards are approved with them,
+      // and can be opened below if wanted.
+      var pend = Library.pending(apDeck);
+      var flag = Library.flagged(apDeck, pend);
+      var chg = Library.changed(apDeck);
+      cards = flag.concat(chg);
+      apRest = pend.filter(function (c) { return flag.indexOf(c) < 0; });
+      apChanged = chg.map(function (c) { return c.id; });
+    }
     $('ap-title').textContent = (apMode === 'held' ? 'Held back: ' : '') + apDeck.title;
     $('ap-about').textContent = (apDeck.about || '') + ' Version ' + apDeck.version + '.';
     $('ap-intro').textContent = apMode === 'held' ?
       'These cards were held back, so they are not studied. Tick any you want to study after all, then approve. Tap Edit to correct a card first.' :
-      'Check the Croatian on each card. Untick any card you want to hold back: it will not be studied. Tap Edit to correct a card.';
+      'Only the cards that need a look are listed: ones Claude flagged as unsure and ones that changed since you approved them. Untick any you want to hold back, or tap Edit to correct one. Everything else is approved with them. Spot a mistake later while studying? Tap This looks wrong.';
     var un = $('ap-unsure');
     while (un.firstChild) un.removeChild(un.firstChild);
     (apDeck.unsure || []).forEach(function (u) {
@@ -209,9 +226,20 @@
     $('ap-unsure-box').hidden = apMode === 'held' || !(apDeck.unsure || []).length;
     var list = $('ap-list');
     while (list.firstChild) list.removeChild(list.firstChild);
-    cards.forEach(function (c) { list.appendChild(apRow(c, apMode !== 'held')); });
+    cards.forEach(function (c) { list.appendChild(apRow(c, apMode !== 'held', apChanged.indexOf(c.id) >= 0)); });
+    if (apMode === 'held') apRest = [];
+    if (!cards.length) {
+      var none = document.createElement('p');
+      none.className = 'card hint';
+      none.textContent = 'Nothing in this deck was flagged or changed.';
+      list.appendChild(none);
+    }
+    var rl = $('ap-rest-list');
+    while (rl.firstChild) rl.removeChild(rl.firstChild);
+    $('ap-rest').hidden = !apRest.length;
+    $('ap-rest').open = false;
+    $('ap-rest-sum').textContent = 'The other ' + apRest.length + ' new ' + (apRest.length === 1 ? 'card' : 'cards') + ' (approved too; open to look through)';
     countTicks();
-    $('ap-go').textContent = apMode === 'held' ? 'Approve the ticked cards' : 'Approve the ticked cards';
     go('approve');
   }
 
@@ -222,7 +250,15 @@
   }
   function span(cls, text) { var x = document.createElement('span'); x.className = cls; x.textContent = text; return x; }
 
-  function apRow(c, ticked) {
+  // Fill the "other new cards" list only when it is opened (a deck can have a thousand cards).
+  $('ap-rest').addEventListener('toggle', function () {
+    var rl = $('ap-rest-list');
+    if (!$('ap-rest').open || rl.firstChild) return;
+    apRest.forEach(function (c) { rl.appendChild(apRow(c, true)); });
+    countTicks();
+  });
+
+  function apRow(c, ticked, isChanged) {
     var wrap = document.createElement('div');
     wrap.className = 'ap-wrap';
     var row = document.createElement('label');
@@ -234,6 +270,8 @@
     cb.addEventListener('change', countTicks);
     var body = document.createElement('span');
     body.className = 'ap-body';
+    if (isChanged) body.appendChild(span('ap-flag', 'Changed in this deck version'));
+    else if (c.check) body.appendChild(span('ap-flag', 'Check: ' + c.check));
     body.appendChild(span('ap-kind', (KIND[c.type] || c.type) + (c.lesson ? ' · lesson ' + c.lesson : '') + (c.csob ? ' · CSOB week ' + c.csob : '') + (c._edited ? ' · edited by you' : '')));
     body.appendChild(span('ap-main', cardMain(c)));
     if (c.alt && c.alt.length) body.appendChild(span('ap-note', 'Also accepted: ' + c.alt.join(', ')));
@@ -338,10 +376,19 @@
     wrap.appendChild(f);
   }
 
-  function ticks() { return Array.prototype.slice.call(document.querySelectorAll('#ap-list input[type=checkbox]')); }
+  function ticks() { return Array.prototype.slice.call(document.querySelectorAll('#ap-list input[type=checkbox], #ap-rest-list input[type=checkbox]')); }
+  // Cards of the "other new cards" list that were never drawn count as ticked.
+  function unseenRest() {
+    var drawn = {};
+    ticks().forEach(function (x) { drawn[x.dataset.id] = true; });
+    return apRest.filter(function (c) { return !drawn[c.id]; });
+  }
   function countTicks() {
     var all = ticks(), on = all.filter(function (x) { return x.checked; }).length;
-    $('ap-count').textContent = on + ' of ' + all.length + ' cards ticked. Unticked cards ' + (apMode === 'held' ? 'stay held back.' : 'are held back.');
+    var extra = unseenRest().length;
+    var total = all.length + extra, okN = on + extra;
+    $('ap-count').textContent = okN + ' of ' + total + ' cards will be approved. Unticked cards ' + (apMode === 'held' ? 'stay held back.' : 'are held back.');
+    $('ap-go').textContent = apMode === 'held' ? 'Approve the ticked cards' : 'Approve ' + okN + (okN === 1 ? ' card' : ' cards');
   }
   $('ap-all').addEventListener('click', function () { ticks().forEach(function (x) { x.checked = true; }); countTicks(); });
   $('ap-none').addEventListener('click', function () { ticks().forEach(function (x) { x.checked = false; }); countTicks(); });
@@ -351,6 +398,7 @@
     if (!apDeck) return;
     var ok = [], held = [];
     ticks().forEach(function (x) { (x.checked ? ok : held).push(x.dataset.id); });
+    if (apMode !== 'held') unseenRest().forEach(function (c) { ok.push(c.id); });
     if (apMode === 'held' && !ok.length) { go('home'); return; }
     Library.approve(apDeck.deck, apDeck.version, ok, apMode === 'held' ? [] : held);
     loadDecks();
