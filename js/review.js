@@ -36,8 +36,14 @@ var Review = (function () {
   ['slower', 'slower2'].forEach(function (id) { $(id).addEventListener('click', function () { play(true); }); });
 
   // ---------- helper keys: insert č ć š ž đ without closing the keyboard ----------
+  // On iPad and iPhone, changing the box's text directly leaves the on-screen keyboard
+  // thinking the word is still the old one, so the next letters can go wrong until the
+  // keyboard is closed. insertText types the letter the way the keyboard would, so the
+  // keyboard stays in step. Older browsers without it fall back to changing the text.
   function insert(ch) {
     var inp = $('typed');
+    inp.focus();
+    try { if (document.execCommand('insertText', false, ch)) return; } catch (e) { /* fall back */ }
     var s = inp.selectionStart === null ? inp.value.length : inp.selectionStart;
     var e = inp.selectionEnd === null ? inp.value.length : inp.selectionEnd;
     inp.value = inp.value.slice(0, s) + ch + inp.value.slice(e);

@@ -173,6 +173,9 @@ var Tutor = (function () {
     b.addEventListener('pointerdown', function (ev) {
       ev.preventDefault();
       var inp = $('t-input');
+      inp.focus();
+      // Type it the way the keyboard would, so the iPad keyboard stays in step (see review.js).
+      try { if (document.execCommand('insertText', false, b.dataset.ch)) return; } catch (x) { /* fall back */ }
       var s = inp.selectionStart === null ? inp.value.length : inp.selectionStart;
       var en = inp.selectionEnd === null ? inp.value.length : inp.selectionEnd;
       inp.value = inp.value.slice(0, s) + b.dataset.ch + inp.value.slice(en);
