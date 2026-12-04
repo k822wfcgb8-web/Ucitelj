@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.13 (4 Dec 2026): stretch (T2/T3) cards are dropped from Build Phase 4 (Section 8), agreed by the learner. Since revision 4.4 the matching CSOB tier is chosen when a deck is prepared, so no card carries a tier to switch on.
 Revision 4.12 (4 Dec 2026): how the Phase 4 features work, written while building them (Sections 3.4, 4.5, 4.8, 4.10), agreed by the learner: filters are extra practice sessions, problem words show why they were missed with a "getting close" list, the Progress page's lessons done and goal line are defined, and Say it aloud's cards and rating are set.
 Revision 4.11 (3 Dec 2026): Settings explains that the daily limit counts new cards only (Section 4.1), asked for by the learner.
 Revision 4.10 (3 Dec 2026): Quick lookup has Hear it and Slower for the Croatian word (Section 4.6), asked for by the learner.
@@ -276,7 +277,7 @@ Each phase ends with something the learner can test on Mac, iPad and iPhone, and
 | **1 Flashcards** | Install, review screen, FSRS, all card types, marking in code with strict diacritics, helper keys, audio, a small **sample deck** (made-up words, not class text), offline | Install and review the sample deck on each device, offline too |
 | **2 Sync + first decks** | Settings (GitHub token), `tutor-data` sync, deck approval screen; on the Mac: deck preparation and check; **Unit 1 deck, verb deck and CSOB weeks 1–4** prepared and approved; unlocking by lesson and CSOB week | Approve the decks; review on the Mac, continue on the iPhone |
 | **3 Claude** | Settings (Claude key), model table, spend meter; Explain, Was I right?, New sentence, Check my sentence, Ask the professor, Quick lookup, This looks wrong, Questions for my teacher | Use each button on real cards; check the spend meter on two devices |
-| **4 Progress** | Progress page with the on-track line, problem words and Help with problem words, filters, stretch (T2/T3) cards, print view; **Say it aloud** cards if Phase 0's speech test passed | A week of normal use |
+| **4 Progress** | Progress page with the on-track line, problem words and Help with problem words, filters, print view; **Say it aloud** cards if Phase 0's speech test passed | A week of normal use |
 | **Ongoing** | One deck prepared and approved per unit, a unit ahead of the learner; CSOB weeks added as they come; FSRS personal parameters fitted after about 1,000 reviews | — |
 
 ---
