@@ -398,7 +398,7 @@ var Tutor = (function () {
     var w = $('t-add-hr').value.trim();
     if (!w) return;
     var rate = Cards.settings().rate;
-    Speak.say(w, { rate: slow ? Math.max(0.4, rate * 0.65) : rate });
+    if (slow) Speak.slow(w, rate); else Speak.say(w, { rate: rate });
   }
   $('t-add-hr').addEventListener('input', hearRow);
   $('t-hear').addEventListener('click', function () { hear(false); });

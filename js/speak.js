@@ -52,11 +52,34 @@ var Speak = (function () {
     });
   }
 
+  // Slower (0.4.3): Safari barely slows a voice down, especially on a single word, so slower
+  // speech is both a much lower rate and, for a phrase, one word at a time with a short pause
+  // between words (Safari queues the words and leaves a gap after each one).
+  function slow(text, baseRate) {
+    if (!available() || !text) return Promise.resolve(false);
+    var rate = Math.max(0.3, (baseRate || 1) * 0.5);
+    var words = String(text).split(/\s+/).filter(Boolean);
+    if (words.length < 2) return say(text, { rate: rate });
+    return (voice ? Promise.resolve() : croatianVoices()).then(function () {
+      speechSynthesis.cancel();
+      return new Promise(function (resolve) {
+        words.forEach(function (w, i) {
+          var u = new SpeechSynthesisUtterance(w);
+          u.lang = LANG;
+          if (voice) u.voice = voice;
+          u.rate = rate;
+          if (i === words.length - 1) { u.onend = function () { resolve(true); }; u.onerror = function () { resolve(false); }; }
+          speechSynthesis.speak(u);
+        });
+      });
+    });
+  }
+
   function stop() {
     if (available()) speechSynthesis.cancel();
   }
 
   function voiceName() { return voice ? voice.name + ' (' + voice.lang + ')' : ''; }
 
-  return { available: available, croatianVoices: croatianVoices, say: say, stop: stop, voiceName: voiceName, LANG: LANG };
+  return { available: available, croatianVoices: croatianVoices, say: say, slow: slow, stop: stop, voiceName: voiceName, LANG: LANG };
 })();

@@ -30,7 +30,7 @@ var Review = (function () {
   function play(slow) {
     if (!spoken) return;
     var rate = Cards.settings().rate;
-    Speak.say(spoken, { rate: slow ? Math.max(0.4, rate * 0.65) : rate });
+    if (slow) Speak.slow(spoken, rate); else Speak.say(spoken, { rate: rate });
   }
   ['hear', 'hear2'].forEach(function (id) { $(id).addEventListener('click', function () { play(false); }); });
   ['slower', 'slower2'].forEach(function (id) { $(id).addEventListener('click', function () { play(true); }); });
