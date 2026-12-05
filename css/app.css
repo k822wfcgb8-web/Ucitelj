@@ -281,3 +281,6 @@ svg.chart .mine-dot { fill: var(--accent); }
 /* 0.4.2: approval of flagged cards only */
 .ap-flag { color: var(--warn); font-size: 13px; font-weight: 600; }
 #ap-rest summary { cursor: pointer; }
+.pv-say { width: 52px; padding: 2px 4px; }
+.pv-say button { min-height: 36px; padding: 2px 8px; }
+@media print { .pv-say { display: none; } }

@@ -22,6 +22,7 @@ Current stage: **Phase 4, progress and speaking.** The real class decks live in 
 
 ## Version history
 
+- **0.4.4** (5 Dec 2026): The word list has a 🔊 button on each row, and a "Speak slowly" on/off switch for all of them (remembered on the device). The buttons are not printed.
 - **0.4.3** (5 Dec 2026): Slower is really slower: half speed (it was two-thirds, which Safari barely changes), and a phrase is spoken one word at a time with a short pause between words.
 - **0.4.2** (4 Dec 2026): The approval screen lists only the cards that need a look: new cards Claude flagged as unsure (named in the deck's unsure notes, or marked on the card) and approved cards that changed in a newer deck version. One tap approves them with all the other new cards, which can still be opened and looked through. Approvals now remember each card's text so later changes show up.
 - **0.4.1** (4 Dec 2026): The č ć š ž đ helper keys now type the letter the way the keyboard does. On iPad, letters typed after one of them could go wrong until the on-screen keyboard was closed.

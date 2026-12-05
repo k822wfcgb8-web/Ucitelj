@@ -440,7 +440,7 @@ var Progress = (function () {
       if (c.lesson !== lastLesson) {
         var h = el('tr', 'pv-lesson');
         var th = el('th', '', c.lesson ? 'Lesson ' + c.lesson : 'No lesson');
-        th.colSpan = 2;
+        th.colSpan = 3;
         h.appendChild(th);
         tb.appendChild(h);
         lastLesson = c.lesson;
@@ -450,6 +450,16 @@ var Progress = (function () {
       hr.setAttribute('lang', 'hr');
       var en = el('td', 'pv-en', c.back);
       if (notes && c.note) en.appendChild(el('span', 'pv-note', c.note));
+      // A speaker on each row (0.4.4). The "Speak slowly" switch above the list decides the speed,
+      // so one button per row is enough. The speakers are not printed.
+      var sp = el('td', 'pv-say no-print');
+      var say = c.speak || c.front;
+      sp.appendChild(btn('🔊', function () {
+        var rate = Cards.settings().rate;
+        if ($('pv-slow').checked) Speak.slow(say, rate); else Speak.say(say, { rate: rate });
+      }, 'small-speak'));
+      sp.firstChild.setAttribute('aria-label', 'Hear it');
+      tr.appendChild(sp);
       tr.appendChild(hr);
       tr.appendChild(en);
       tb.appendChild(tr);
@@ -457,6 +467,9 @@ var Progress = (function () {
   }
   ['pv-deck', 'pv-open', 'pv-notes'].forEach(function (id) { $(id).addEventListener('change', renderPrint); });
   $('pv-print').addEventListener('click', function () { window.print(); });
+  // On/off switch, remembered on this device.
+  $('pv-slow').checked = !!Cards.settings().listSlow;
+  $('pv-slow').addEventListener('change', function () { Speak.croatianVoices(); Cards.saveSetting('listSlow', $('pv-slow').checked); });
 
   return {
     init: init, render: render, renderProblems: renderProblems, renderPractice: renderPractice,
