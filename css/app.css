@@ -284,3 +284,5 @@ svg.chart .mine-dot { fill: var(--accent); }
 .pv-say { width: 52px; padding: 2px 4px; }
 .pv-say button { min-height: 36px; padding: 2px 8px; }
 @media print { .pv-say { display: none; } }
+.problem { border: 2px solid var(--bad); border-radius: 12px; background: var(--card); align-items: flex-start; }
+.problem p { margin: 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
