@@ -22,6 +22,7 @@ Current stage: **Phase 4, progress and speaking.** The real class decks live in 
 
 ## Version history
 
+- **0.4.7** (8 Dec 2026): The "A new version is ready" Reload button now fetches the newest copy and opens the page afresh, and says what to do if it can't. The message only appears when the server really has a newer version than the one running.
 - **0.4.6** (7 Dec 2026): When a typed answer is wrong, the marking lines up whole words first and then marks letters inside each word, so one extra or missing word no longer throws every letter after it out of line. Whether an answer counts as right or nearly right is unchanged.
 - **0.4.5** (5 Dec 2026): If something goes wrong, a red box at the top says what, with a Copy button (an iPhone has no developer console). It also says when the device's storage for the app is full.
 - **0.4.4** (5 Dec 2026): The word list has a 🔊 button on each row, and a "Speak slowly" on/off switch for all of them (remembered on the device). The buttons are not printed.

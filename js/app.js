@@ -634,12 +634,44 @@
       reg.update().catch(function () { /* offline */ });
     }).catch(function () { /* not available, e.g. a private window */ });
     // A new version took over: offer a reload (but never interrupt a review).
+    // Only when the version on the server really differs from the one running (0.4.7):
+    // a page can already be running the new files when the takeover happens.
     navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (hadController) $('update').hidden = false;
+      var had = hadController;
       hadController = true;
+      if (!had) return;
+      serverVersion().then(function (v) {
+        if (v && v !== APP_VERSION) $('update').hidden = false;
+      });
     });
   }
-  $('update-go').addEventListener('click', function () { location.reload(); });
+  // The version number in js/version.js on the server, skipping every cache. '' if offline.
+  function serverVersion() {
+    return fetch('js/version.js?check=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      return r.ok ? r.text() : '';
+    }).then(function (t) {
+      var m = /APP_VERSION\s*=\s*'([^']+)'/.exec(t || '');
+      return m ? m[1] : '';
+    }).catch(function () { return ''; });
+  }
+  // Reload: make sure the newest offline copy is in place, then open the page afresh.
+  $('update-go').addEventListener('click', function () {
+    var btn = $('update-go');
+    btn.disabled = true;
+    btn.textContent = 'Updating…';
+    var fresh = function () { location.replace(location.pathname + '?v=' + Date.now()); };
+    var reg = 'serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : Promise.resolve(null);
+    Promise.race([
+      reg.then(function (r) { return r ? r.update() : null; }).catch(function () {}),
+      new Promise(function (ok) { setTimeout(ok, 4000); })
+    ]).then(fresh, fresh);
+    // If the page is still here after 8 seconds, say what to do instead.
+    setTimeout(function () {
+      btn.disabled = false;
+      btn.textContent = 'Reload';
+      $('update').querySelector('span').textContent = 'Could not reload. Close the app (or the Safari tab) and open it again.';
+    }, 8000);
+  });
 
   go('home');
   syncNow();
