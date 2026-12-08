@@ -210,18 +210,61 @@ var Review = (function () {
     return a;
   }
 
-  // Wrong choices: meanings of other words, words with words and phrases with phrases where possible.
+  // Wrong choices (spec 4.2). First the look-alike wrong answers written for the card
+  // in the deck (field "wrong": the same sentence with a word, person or detail changed).
+  // Then meanings of other cards, the most alike first: sharing the most words with the
+  // right meaning (or the Croatian), close in length, phrases with phrases.
+  var SMALL = { a: 1, an: 1, the: 1, is: 1, are: 1, am: 1, i: 1, to: 1, of: 1, and: 1, in: 1, it: 1, 'man': 1, woman: 1, informal: 1, formal: 1 };
+  function words(t) {
+    var out = {};
+    String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^\p{L}\p{N}']+/u).forEach(function (w) {
+      if (w && !SMALL[w]) out[w] = 1;
+    });
+    return out;
+  }
+  function overlap(a, b) {
+    var n = 0, k;
+    for (k in a) if (b[k]) n++;
+    return n;
+  }
   function distractors(c, n) {
-    var isPhrase = /\s/.test(c.front);
     var seen = {};
     seen[c.back.toLowerCase()] = true;
-    var pool = Cards.allCards().filter(function (x) { return x.type === 'recognition' && x.id !== c.id; });
-    var same = shuffle(pool.filter(function (x) { return /\s/.test(x.front) === isPhrase; }));
-    var other = shuffle(pool.filter(function (x) { return /\s/.test(x.front) !== isPhrase; }));
     var out = [];
-    same.concat(other).forEach(function (x) {
-      var k = x.back.toLowerCase();
-      if (out.length < n && !seen[k]) { seen[k] = true; out.push(x.back); }
+    shuffle((c.wrong || []).slice()).forEach(function (w) {
+      var k = String(w).toLowerCase();
+      if (out.length < n && w && !seen[k]) { seen[k] = true; out.push(w); }
+    });
+    if (out.length >= n) return out;
+    var isPhrase = /\s/.test(c.front);
+    var wb = words(c.back), wf = words(c.front), len = c.back.length;
+    var pool = Cards.allCards().filter(function (x) { return x.type === 'recognition' && x.id !== c.id; });
+    // Never offer a meaning that is part of the right one (or the other way round):
+    // "Hello" next to "Good afternoon / Hello" would also be right.
+    var inside = function (a, b) { for (var k in a) if (!b[k]) return false; return true; };
+    pool = pool.filter(function (x) {
+      var wx = words(x.back);
+      return !inside(wx, wb) && !inside(wb, wx);
+    });
+    if (!isPhrase) {
+      // Single words: any other word's meaning, as before.
+      shuffle(pool).sort(function (p, q) { return (/\s/.test(p.front) ? 1 : 0) - (/\s/.test(q.front) ? 1 : 0); });
+      pool.forEach(function (x) {
+        var k = x.back.toLowerCase();
+        if (out.length < n && !seen[k]) { seen[k] = true; out.push(x.back); }
+      });
+      return out;
+    }
+    var scored = pool.map(function (x) {
+      var score = overlap(wb, words(x.back)) * 3 + overlap(wf, words(x.front)) * 2;
+      if (/\s/.test(x.front) === isPhrase) score += 2;
+      score -= Math.min(2, Math.abs(x.back.length - len) / 15);
+      return { x: x, score: score + Math.random() * 0.9 };
+    });
+    scored.sort(function (p, q) { return q.score - p.score; });
+    scored.forEach(function (p) {
+      var k = p.x.back.toLowerCase();
+      if (out.length < n && !seen[k]) { seen[k] = true; out.push(p.x.back); }
     });
     return out;
   }

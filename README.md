@@ -22,6 +22,7 @@ Current stage: **Phase 4, progress and speaking.** The real class decks live in 
 
 ## Version history
 
+- **0.4.8** (8 Dec 2026): Harder "pick the meaning" choices for phrases. The wrong answers are now the meanings most like the right one (sharing words, close in length), and a deck can give a card its own look-alike wrong answers (field `wrong`). A meaning that is part of the right one, such as "Hello" for "Good afternoon / Hello", is never offered as a wrong answer.
 - **0.4.7** (8 Dec 2026): The "A new version is ready" Reload button now fetches the newest copy and opens the page afresh, and says what to do if it can't. The message only appears when the server really has a newer version than the one running.
 - **0.4.6** (7 Dec 2026): When a typed answer is wrong, the marking lines up whole words first and then marks letters inside each word, so one extra or missing word no longer throws every letter after it out of line. Whether an answer counts as right or nearly right is unchanged.
 - **0.4.5** (5 Dec 2026): If something goes wrong, a red box at the top says what, with a Copy button (an iPhone has no developer console). It also says when the device's storage for the app is full.
