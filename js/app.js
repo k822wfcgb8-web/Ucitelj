@@ -463,6 +463,7 @@
     $('s-auto').checked = !!s.autoplay;
     $('s-sample').checked = !!s.sample;
     $('s-aloud').checked = !!s.aloud;
+    $('s-travel').checked = Library.travelOn();
     $('s-aloud').disabled = !Listen.available();
     $('s-aloud-msg').textContent = Listen.available() ? '' : 'This browser has no speech recognition, so speaking is not available here.';
     $('s-aloud-msg').className = 'status' + (Listen.available() ? '' : ' warn');
@@ -595,6 +596,7 @@
     $('s-rate-val').textContent = '(' + r.toFixed(1) + '×)';
     Cards.saveSetting('rate', r);
   });
+  $('s-travel').addEventListener('change', function () { Library.setTravel($('s-travel').checked); });
   $('s-aloud').addEventListener('change', function () { Cards.saveSetting('aloud', $('s-aloud').checked); });
   $('s-auto').addEventListener('change', function () { Cards.saveSetting('autoplay', $('s-auto').checked); });
   $('s-voice-test').addEventListener('click', function () {

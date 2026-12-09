@@ -223,6 +223,14 @@ var Library = (function () {
     studyCache = s;
     queueEvent({ kind: 'study', lesson: lesson, csob: csob, t: s.t, dev: deviceId() });
   }
+  // Travel phrases switch (spec 3.4, rev 4.15): travel cards (travel: true) normally open at their
+  // Tako Lako lesson; switched on, they all open now. Synced to every device as an event.
+  function travelOn() { return !!Store.get('travel', { on: false, t: 0 }).on; }
+  function setTravel(on) {
+    var t = Date.now();
+    Store.set('travel', { on: !!on, t: t });
+    queueEvent({ kind: 'travel', on: !!on, t: t, dev: deviceId() });
+  }
   // Every lesson named in the decks, in course order.
   function lessons() {
     var seen = {}, out = [];
@@ -246,6 +254,7 @@ var Library = (function () {
   function unlocked(c) {
     var s = study();
     if (c.tier && c.tier !== 'T1') return false;
+    if (c.travel === true && travelOn()) return true;
     if (c.lesson && compareLessons(c.lesson, s.lesson) > 0) return false;
     // CSOB cards follow Tako Lako (rev 4.4): no separate CSOB week check.
     if (c.tier && c.tier !== 'T1') return false;
@@ -265,6 +274,7 @@ var Library = (function () {
       if (e.kind === 'approve' && e.deck) applyApproval(all, e);
       else if (e.kind === 'study' && e.lesson && (!s || e.t > s.t)) s = { lesson: e.lesson, csob: e.csob || 0, t: e.t };
       else if (e.kind === 'edit') applyEdit(e);
+      else if (e.kind === 'travel') { if (e.t > Store.get('travel', { on: false, t: 0 }).t) Store.set('travel', { on: !!e.on, t: e.t }); }
       else if (handlers[e.kind]) { try { handlers[e.kind](e, false); } catch (err) { /* skip a bad event */ } }
     });
     saveApprovals(all);
@@ -440,7 +450,7 @@ var Library = (function () {
     deviceId: deviceId, decks: decks, deckList: deckList,
     editCard: editCard, edits: edits, onEvent: onEvent, addEvent: addEvent,
     approvals: approvals, isApproved: isApproved, pending: pending, pendingDecks: pendingDecks, held: held, approve: approve, changed: changed, flagged: flagged,
-    study: study, setStudy: setStudy, lessons: lessons, compareLessons: compareLessons, unlocked: unlocked,
+    study: study, setStudy: setStudy, travelOn: travelOn, setTravel: setTravel, lessons: lessons, compareLessons: compareLessons, unlocked: unlocked,
     sync: sync, status: status, tokenDaysLeft: tokenDaysLeft
   };
 })();
