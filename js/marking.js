@@ -134,8 +134,53 @@ var Marking = (function () {
     };
   }
 
+  // "Is this a typo?" (0.4.10, a Settings switch). Says whether a wrong typed answer looks like
+  // a slip of the fingers rather than not knowing: 'keyboard' when it matches once US and Croatian
+  // keyboard letters are swapped (y/z, and [ ] ; ' \\ where š đ č ć ž sit), 'letter' when one letter
+  // is extra, missing, wrong or two neighbours are swapped (answers of 4 letters or more, and never
+  // for č ć š ž đ alone: those stay strict). Otherwise ''. Never uses Claude.
+  var KEYS = { '[': 'š', '{': 'Š', ']': 'đ', '}': 'Đ', ';': 'č', ':': 'Č', "'": 'ć', '"': 'Ć', '\\': 'ž', '|': 'Ž' };
+  function typoKind(raw, answers) {
+    var list = (answers || []).filter(function (x) { return x; });
+    var t = normalize(raw);
+    if (!t) return '';
+    var swapped = normalize(Array.from(String(raw)).map(function (ch) { return KEYS[ch] || ch; }).join('')).replace(/y/g, 'z');
+    var kind = '';
+    list.forEach(function (ans) {
+      var a = normalize(ans);
+      if (kind || !a || a === t) return;
+      if (a.replace(/y/g, 'z') === swapped) { kind = 'keyboard'; return; }
+      if (plain(a) === plain(t)) return;
+      var n = Array.from(a).length, dd = diff(t, a);
+      // 4+ letters: one slip. 12+ letters (sentences): up to two slips.
+      if (n >= 4 && (dd.distance === 1 || neighbours(t, a))) kind = 'letter';
+      else if (n >= 12 && dd.distance === 2) kind = 'letter';
+      // 2-3 letters: only a key right next to the right one (small phone keyboards).
+      else if (n >= 2 && dd.distance === 1 && dd.ops.some(function (o) { return o.op === 'sub' && nextKey(o.typed, o.want); })) kind = 'letter';
+    });
+    return kind;
+  }
+  // Keys side by side in a row of a phone or Mac keyboard (English and Croatian layouts).
+  var ROWS = ['qwertzuiop', 'qwertyuiop', 'asdfghjkl', 'yxcvbnm', 'zxcvbnm'];
+  function nextKey(x, y) {
+    x = plain(x); y = plain(y);
+    if (!x || !y || x === y) return false;
+    return ROWS.some(function (r) {
+      var i = r.indexOf(x), j = r.indexOf(y);
+      return i >= 0 && j >= 0 && Math.abs(i - j) === 1;
+    });
+  }
+  // True when b is a with two letters next to each other swapped.
+  function neighbours(a, b) {
+    var x = Array.from(a), y = Array.from(b);
+    if (x.length !== y.length) return false;
+    var d = [];
+    for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) d.push(i);
+    return d.length === 2 && d[1] === d[0] + 1 && x[d[0]] === y[d[1]] && x[d[1]] === y[d[0]];
+  }
+
   function isDiacritic(ch) { return /[čćšžđ]/.test(ch || ''); }
 
-  return { normalize: normalize, plain: plain, diff: diff, charDiff: charDiff, mark: mark, isDiacritic: isDiacritic };
+  return { normalize: normalize, plain: plain, diff: diff, charDiff: charDiff, mark: mark, isDiacritic: isDiacritic, typoKind: typoKind };
 })();
 if (typeof module !== 'undefined') module.exports = Marking;

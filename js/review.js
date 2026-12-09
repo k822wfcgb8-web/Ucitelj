@@ -11,6 +11,7 @@ var Review = (function () {
   var spoken = '';        // the Croatian to play for this card right now
   var started = 0;        // when this card appeared
   var result = null;      // { how, given, correct }
+  var typoAsked = null;   // id of the card already given its "Is this a typo?" second try
   var suggested = 0;      // the rating picked for the learner
   var lastId = null;
   var onFinish = null;
@@ -164,6 +165,7 @@ var Review = (function () {
     var inp = $('typed');
     inp.value = '';
     inp.disabled = false;
+    show($('typo-ask'), false);
     show(inp, true);
     show($('type-box'), true);
     show($('check'), true);
@@ -317,6 +319,20 @@ var Review = (function () {
     // The card's answers, plus any answer Claude accepted with "Was I right?" (spec 4.3).
     var answers = [current.back].concat(current.alt || [], Tutor.altsFor(current.id));
     var m = Marking.mark(inp.value, answers);
+    // "Is this a typo?" (0.4.10): one more try for a slip of the fingers, once per card.
+    if (!m.correct && Cards.settings().typo && typoAsked !== current.id) {
+      var kind = Marking.typoKind(inp.value, answers);
+      if (kind) {
+        typoAsked = current.id;
+        $('typo-ask').textContent = kind === 'keyboard'
+          ? 'Is this a typo? It looks like a keyboard mix-up (y / z, or č ć š ž đ on the Croatian keyboard). Fix it and press Check.'
+          : 'Is this a typo? One letter looks off. Fix it and press Check.';
+        show($('typo-ask'), true);
+        inp.focus();
+        return;
+      }
+    }
+    show($('typo-ask'), false);
     result = { how: 'typed', given: inp.value, correct: m.correct };
     tidy();
     inp.disabled = true;

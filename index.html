@@ -113,6 +113,7 @@
       <!-- typed answers -->
       <div id="type-box" hidden>
         <input id="typed" lang="hr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Type the Croatian">
+        <p class="status warn" id="typo-ask" hidden></p>
         <div class="keys" id="keys">
           <button type="button" class="key" data-ch="č">č</button>
           <button type="button" class="key" data-ch="ć">ć</button>
@@ -369,6 +370,12 @@
       <h2>Travel phrases</h2>
       <label class="check"><input id="s-travel" type="checkbox"> Open all travel phrases now</label>
       <p class="hint">Travel cards (hotel, restaurant, shops, emergencies) normally open with the Tako Lako lesson where they fit. Switch this on before a trip to get them all now. They still come in as new cards at your daily pace. Applies to all your devices.</p>
+    </div>
+
+    <div class="card">
+      <h2>Typing</h2>
+      <label class="check"><input id="s-typo" type="checkbox"> Ask "Is this a typo?" before marking</label>
+      <p class="hint">When a typed answer is wrong but looks like a slip of the fingers, you get one more try before it is marked. That is when one letter is extra, missing or wrong, or two letters are swapped (answers of 4 letters or more; up to two slips in a long sentence; in a 2–3 letter word only the key right next to the right one), or when the answer is right once the keyboard mix-up is undone: y and z swapped, or [ ] ; ' \ typed where š đ č ć ž sit on the Croatian keyboard. A missing or wrong č ć š ž đ on its own never counts as a typo. Checked on this device, no Claude. This device only.</p>
     </div>
 
     <div class="card">

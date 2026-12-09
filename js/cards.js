@@ -8,7 +8,7 @@ var Cards = (function () {
 
   var DAY_START_HOUR = 4;          // a study day runs from 4 am to 4 am
   var LEARN_AHEAD = 20 * 60 * 1000; // at the end, show learning cards up to 20 min early
-  var DEFAULTS = { newPerDay: 10, rate: 1, autoplay: true, sample: false, aloud: false, listSlow: false };
+  var DEFAULTS = { newPerDay: 10, rate: 1, autoplay: true, sample: false, aloud: false, listSlow: false, typo: true };
 
   var decks = [];      // [{ deck, title, cards: [...] }]
   var byId = {};

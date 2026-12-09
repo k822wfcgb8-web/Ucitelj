@@ -22,6 +22,7 @@ Current stage: **Phase 4, progress and speaking.** The real class decks live in 
 
 ## Version history
 
+- **0.4.10** (9 Dec 2026): "Is this a typo?" When a typed answer is wrong but looks like a slip of the fingers (one letter extra, missing, wrong or two letters swapped, in answers of 4 letters or more, up to two slips in a long sentence, and in a 2–3 letter word only a key right next to the right one; or a US/Croatian keyboard mix-up: y/z, or [ ] ; ' \ for š đ č ć ž), you get one more try before it is marked. A wrong č ć š ž đ alone is never a typo. Settings → Typing switches it off. No Claude.
 - **0.4.9** (9 Dec 2026): Travel phrases. A deck can mark cards as travel cards (field `travel`); they open with their Tako Lako lesson as usual, or all at once when Settings → Travel phrases is switched on. The switch is shared by all your devices.
 - **0.4.8** (8 Dec 2026): Harder "pick the meaning" choices for phrases. The wrong answers are now the meanings most like the right one (sharing words, close in length), and a deck can give a card its own look-alike wrong answers (field `wrong`). A meaning that is part of the right one, such as "Hello" for "Good afternoon / Hello", is never offered as a wrong answer.
 - **0.4.7** (8 Dec 2026): The "A new version is ready" Reload button now fetches the newest copy and opens the page afresh, and says what to do if it can't. The message only appears when the server really has a newer version than the one running.
