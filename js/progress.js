@@ -400,6 +400,11 @@ var Progress = (function () {
     if (hooks.practice) hooks.practice(q);
   }
   $('pr-go').addEventListener('click', function () { startPractice($('pr-filter').value); });
+  $('pr-today').addEventListener('click', function () {
+    var q = Cards.todayQueue(Date.now());
+    if (!q.reviews.length) { $('pr-msg').textContent = 'No reviewed cards yet today. Do your review first, then come back.'; return; }
+    if (hooks.practice) hooks.practice(q);
+  });
 
   // ---------- print view (spec 7.6) ----------
   function renderPrintChoices() {

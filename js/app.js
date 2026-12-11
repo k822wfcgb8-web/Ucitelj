@@ -433,6 +433,7 @@
     var text = s.count ? s.count + (s.count === 1 ? ' card' : ' cards') + ' in about ' + mins + ' min, ' +
       Math.round(100 * s.correct / s.count) + '% right.' : 'No cards reviewed.';
     if (nextAt) text += ' Cards you are learning come back in ' + FSRS.describeDelay(nextAt - Date.now()) + '.';
+    if (s.dry) { $('done-text').textContent = text + ' Practice only: nothing was saved and your schedule is unchanged.'; go('done'); return; }
     $('done-text').textContent = text + (Sync.configured() ? ' Your progress is saved and is being synced.' : ' Your progress is saved on this device.');
     go('done');
     syncNow({ uploadOnly: true });

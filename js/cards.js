@@ -211,6 +211,25 @@ var Cards = (function () {
     return { reviews: pick, learning: [], fresh: [], practice: true, dueCount: due.length };
   }
 
+  // "Go over today's cards again" (0.4.11): every card answered since the day began, on any
+  // synced device, in a fresh order. A dry run: answers are not saved, so the memory
+  // schedule (FSRS) is untouched. Cards still being learned are left out; they come back
+  // in the normal review today anyway.
+  function todayQueue(now) {
+    var from = dayStart(now), st = states(), seen = {}, pick = [];
+    Store.get('reviews', []).forEach(function (r) {
+      if (r.t < from || seen[r.card]) return;
+      seen[r.card] = true;
+      var c = byId[r.card], s = st[r.card];
+      if (c && s && s.state === 'review') pick.push(c);
+    });
+    for (var i = pick.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var x = pick[i]; pick[i] = pick[j]; pick[j] = x;
+    }
+    return { reviews: pick, learning: [], fresh: [], practice: true, dry: true };
+  }
+
   function counts(queue) {
     return { learning: queue.learning.length, reviews: queue.reviews.length, fresh: queue.fresh.length };
   }
@@ -348,7 +367,7 @@ var Cards = (function () {
     settings: settings, saveSetting: saveSetting, aimFor: aimFor, lessonLabel: lessonLabel, nextNew: nextNew, availableNew: availableNew,
     loadDecks: loadDecks, card: card, allCards: allCards, studyCards: studyCards, deckCards: deckCards,
     poolDecks: poolDecks, stateOf: stateOf, today: today, buildQueue: buildQueue, next: next, counts: counts,
-    answer: answer, overview: overview, practiceQueue: practiceQueue, dayKey: dayKey, dayStart: dayStart, states: states, resetDeck: resetDeck, endOfDay: endOfDay,
+    answer: answer, overview: overview, practiceQueue: practiceQueue, todayQueue: todayQueue, dayKey: dayKey, dayStart: dayStart, states: states, resetDeck: resetDeck, endOfDay: endOfDay,
     extraToday: extraToday, addExtra: addExtra, notStarted: notStarted,
     mergeRecords: mergeRecords, rebuild: rebuild
   };

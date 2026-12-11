@@ -11,6 +11,7 @@ var Review = (function () {
   var spoken = '';        // the Croatian to play for this card right now
   var started = 0;        // when this card appeared
   var result = null;      // { how, given, correct }
+  var again = {};         // dry run: cards already sent round once more after a miss
   var typoAsked = null;   // id of the card already given its "Is this a typo?" second try
   var suggested = 0;      // the rating picked for the learner
   var lastId = null;
@@ -61,7 +62,8 @@ var Review = (function () {
   function start(done, q) {
     onFinish = done;
     queue = q || Cards.buildQueue(Date.now());
-    session = { count: 0, correct: 0, started: Date.now(), practice: !!queue.practice };
+    session = { count: 0, correct: 0, started: Date.now(), practice: !!queue.practice, dry: !!queue.dry };
+    again = {};
     lastId = null;
     nextCard();
   }
@@ -525,9 +527,11 @@ var Review = (function () {
       var g = Number(b.dataset.g);
       b.hidden = allowed.indexOf(g) < 0;
       b.classList.toggle('picked', g === pick);
-      b.querySelector('small').textContent = FSRS.describeDelay(pv[g].due - Date.now());
+      b.querySelector('small').textContent = queue.dry ? '' : FSRS.describeDelay(pv[g].due - Date.now());
     });
-    $('rate-hint').textContent = hint || '';
+    $('rate-hint').textContent = queue.dry
+      ? 'Practice only: nothing is saved and your schedule does not change.' + (pick === FSRS.AGAIN ? ' A miss comes round once more at the end.' : '')
+      : hint || '';
     show($('rates'), true);
     try { $('rates').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* older Safari */ }
     var p = rateButtons[pick - 1];
@@ -541,7 +545,14 @@ var Review = (function () {
     if (!current || !result) return;
     var info = result;
     info.ms = Date.now() - started;
-    Cards.answer(queue, current, g, info, Date.now());
+    if (queue.dry) {
+      // Today's cards again (0.4.11): nothing is saved. A missed card comes round once more.
+      var id = current.id;
+      queue.reviews = queue.reviews.filter(function (x) { return x.id !== id; });
+      if (g === FSRS.AGAIN && !again[id]) { again[id] = true; queue.reviews.push(current); }
+    } else {
+      Cards.answer(queue, current, g, info, Date.now());
+    }
     session.count += 1;
     if (g > FSRS.AGAIN) session.correct += 1;
     lastId = current.id;
