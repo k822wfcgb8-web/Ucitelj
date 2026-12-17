@@ -111,6 +111,7 @@ var Review = (function () {
     $('prompt').removeAttribute('lang');
     $('prompt-hint').textContent = '';
     $('note').textContent = '';
+    show($('also'), false);
     $('answer').textContent = '';
     spoken = c.speak || '';
 
@@ -349,7 +350,9 @@ var Review = (function () {
     else if (m.nearMiss) v.textContent = '✗ Close, but not quite';
     else v.textContent = '✗ Not quite';
 
-    if (!m.correct && m.typed) drawDiff(m.ops);
+    // 0.4.12: the letter-by-letter lines compare with the nearest right answer, which may be one of
+    // the card's other right answers; then the label says so, so it never seems to clash with the main answer.
+    if (!m.correct && m.typed) drawDiff(m.ops, m.matched && m.matched !== current.back ? 'Nearest right answer' : 'Answer');
     showTypedAnswer();
 
     if (m.correct) showRates(FSRS.GOOD, [2, 3, 4], '');
@@ -439,10 +442,29 @@ var Review = (function () {
     $('answer').textContent = current.type === 'fillin' ? (current.example || current.back) : current.back;
     $('answer').setAttribute('lang', 'hr');
     $('note').textContent = current.type === 'verb' ? '' : (current.note || '');
+    showAlsoRight();
     spoken = current.speak || current.back;
     show($('hear2'), true); show($('slower2'), true);
     show($('result'), true);
     if (Cards.settings().autoplay) play(false);
+  }
+
+  // 0.4.12: the card's other right answers, under the main one ("Also right: pisac, spisatelj"),
+  // including any Claude accepted with "Was I right?". Not on verb cards, whose extras are only
+  // the same form with the person in front.
+  function showAlsoRight() {
+    var el = $('also');
+    var main = Marking.plain(current.back || '').toLowerCase();
+    var seen = {}, list = [];
+    if (current.type !== 'verb') {
+      (current.alt || []).concat(Tutor.altsFor(current.id)).forEach(function (a) {
+        var k = Marking.plain(a || '').toLowerCase();
+        if (!a || k === main || seen[k]) return;
+        seen[k] = true; list.push(a);
+      });
+    }
+    el.textContent = list.length ? 'Also right: ' + list.join(', ') : '';
+    show(el, list.length > 0);
   }
 
   // The Claude and teacher buttons under the answer (tutor.js).
@@ -494,8 +516,9 @@ var Review = (function () {
   }
 
   // Letter by letter: what was typed (mistakes marked) and the answer (missed letters marked).
-  function drawDiff(ops) {
+  function drawDiff(ops, label) {
     var t = $('diff-typed'), w = $('diff-want');
+    $('diff-want-lbl').textContent = label || 'Answer';
     while (t.firstChild) t.removeChild(t.firstChild);
     while (w.firstChild) w.removeChild(w.firstChild);
     ops.forEach(function (o) {
