@@ -216,6 +216,7 @@ button.quiet { color: var(--muted); font-size: 15px; }
 body.sheet-open { overflow: hidden; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .sheet-head h2 { margin: 0; font-size: 20px; }
+.sheet-foot { margin-top: 16px; }
 #t-input { font-size: 18px; }
 .unsure-note { background: rgba(224, 168, 0, 0.18); border-left: 4px solid var(--warn); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
 .t-add { border: 1px dashed var(--line); border-radius: 12px; padding: 8px 12px; margin: 10px 0; }

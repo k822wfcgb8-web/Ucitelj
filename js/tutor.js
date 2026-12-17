@@ -161,6 +161,8 @@ var Tutor = (function () {
     if (onChange) onChange();
   }
   $('t-close').addEventListener('click', close);
+  // 0.4.13: a second Close at the bottom, so a long answer does not need scrolling back up.
+  $('t-close2').addEventListener('click', close);
   $('tutor').addEventListener('click', function (ev) { if (ev.target === $('tutor')) close(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && isOpen()) close(); });
 
