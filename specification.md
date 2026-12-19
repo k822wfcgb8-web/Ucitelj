@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.16 (19 Dec 2026): the app is at version 1.0.0, and versions follow a three-step rule (Section 7.4), chosen by the learner.
 Revision 4.15 (9 Dec 2026): a Travel deck of travel phrases, each card filed under the Tako Lako lesson where its key word first comes up, with a Settings switch that opens them all early for a trip (Section 3.4), chosen by the learner. Each phrase is one card, never copied into a unit deck, so nothing is reviewed twice.
 Revision 4.14 (4 Dec 2026): the approval screen lists only the cards that need a look, flagged as unsure or changed since approved, and one tap approves them with the rest (Section 5.2), asked for by the learner because decks of a thousand cards are too long to check one by one.
 Revision 4.13 (4 Dec 2026): stretch (T2/T3) cards are dropped from Build Phase 4 (Section 8), agreed by the learner. Since revision 4.4 the matching CSOB tier is chosen when a deck is prepared, so no card carries a tier to switch on.
@@ -258,7 +259,7 @@ Added only if the Phase 0 speech test passes on the learner's devices (Section 8
   - Real class text is never used as sample data, test data or prompt examples in the public repo. Prompts say "the learner", never a name.
 - Render Claude's replies and any data-file text with `textContent`, never `innerHTML` (fixed button icons only).
 - No external scripts, CDNs, fonts or analytics. No Google or Meta services, fonts or speech APIs.
-- Every change raises the version under the app name and adds a line to the README version history.
+- Every change raises the version under the app name and adds a line to the README version history. Versions have three numbers: a big new feature or phase (such as the speech lab) raises the first (1.0.0 → 2.0.0), a smaller feature the second (1.0.0 → 1.1.0), and a fix or wording change the third (1.0.0 → 1.0.1). The app reached 1.0.0 on 19 Dec 2026.
 - Generated files are rebuilt by their script, never hand-edited.
 - A `CLAUDE.md` brief in the repo, modeled on Prevoditelj's, containing these rules.
 
