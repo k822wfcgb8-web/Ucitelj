@@ -22,6 +22,7 @@ Current stage: **Phase 4, progress and speaking.** The real class decks live in 
 
 ## Version history
 
+- **0.4.14** (19 Dec 2026): When Claude (Explain, Ask about this, Check my sentence, the 🎓 tutor and the others) names a grammar form or case, it also gives the ending rule with an arrow, for example: čija → čije (feminine plural: -a → -e).
 - **0.4.13** (17 Dec 2026): The Claude panel (Explain, Ask about this, Ask the professor and the others) has a second Close button at the bottom, so after reading a long answer you do not have to scroll back up.
 - **0.4.12** (17 Dec 2026): When a typed answer is wrong, the letter-by-letter line now says "Nearest right answer" when it compares with one of the card's other right answers instead of the main one, and the result shows "Also right: …" under the main answer, listing the card's other accepted answers (and any Claude accepted with "Was I right?"). No Claude.
 - **0.4.11** (11 Dec 2026): "Go over today's cards again" under Extra practice: every card reviewed today (on any synced device), in a new order, as often as you like. Practice only: answers are not saved and the schedule does not change; a miss comes round once more at the end. Cards still being learned are left out.
