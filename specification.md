@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.17 (19 Dec 2026): a card leaves Problem words and Getting close once it is right 3 times in a row since its last miss, or its next review is 21 days or more away (Section 4.5), asked for by the learner.
 Revision 4.16 (19 Dec 2026): the app is at version 1.0.0, and versions follow a three-step rule (Section 7.4), chosen by the learner.
 Revision 4.15 (9 Dec 2026): a Travel deck of travel phrases, each card filed under the Tako Lako lesson where its key word first comes up, with a Settings switch that opens them all early for a trip (Section 3.4), chosen by the learner. Each phrase is one card, never copied into a unit deck, so nothing is reviewed twice.
 Revision 4.14 (4 Dec 2026): the approval screen lists only the cards that need a look, flagged as unsure or changed since approved, and one tap approves them with the rest (Section 5.2), asked for by the learner because decks of a thousand cards are too long to check one by one.
@@ -151,7 +152,7 @@ Each word card is tested both ways (recognition and production) as two linked ca
 - Speaking practice: Section 4.10.
 
 ### 4.5 Problem words
-- Cards the learner keeps missing ("leeches", FSRS lapses ≥ 4) go to a **Problem words** list.
+- Cards the learner keeps missing ("leeches", FSRS lapses ≥ 4) go to a **Problem words** list. A card **leaves** the list (and the getting close list) once it is answered right 3 times in a row since its last miss, or its next review is 21 days or more away (revision 4.17). A new miss brings it back if it still qualifies.
 - From the list: practice them now, ask Claude for help with them (Section 4.6), or add them to **Questions for my teacher**.
 - Each problem word shows how often it was "I don't remember", "I don't know" or a wrong answer (revision 4.9's review log), so forgetting can be told from never learning. A **getting close** list holds cards forgotten two or three times, or missed four times or more in all (revision 4.12).
 

@@ -22,6 +22,7 @@ Current stage: **Phase 4, progress and speaking.** The real class decks live in 
 
 ## Version history
 
+- **1.1.0** (19 Dec 2026): Words can now leave Problem words (and Getting close). A card comes off the list once you get it right 3 times in a row since your last miss, or once its next review is 21 days or more away; a new miss can bring it back. Each card on the list shows how many times in a row you have got it right. No Claude.
 - **1.0.0** (19 Dec 2026): First full release. Phases 0 to 4 are done and in daily use on Mac, iPad and iPhone. No change to how the app works; from here, bigger new features raise the first number.
 - **0.4.14** (19 Dec 2026): When Claude (Explain, Ask about this, Check my sentence, the 🎓 tutor and the others) names a grammar form or case, it also gives the ending rule with an arrow, for example: čija → čije (feminine plural: -a → -e).
 - **0.4.13** (17 Dec 2026): The Claude panel (Explain, Ask about this, Ask the professor and the others) has a second Close button at the bottom, so after reading a long answer you do not have to scroll back up.

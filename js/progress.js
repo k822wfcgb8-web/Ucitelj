@@ -36,6 +36,8 @@ var Progress = (function () {
   var TOTAL = TL_LESSONS.length;          // 111
   var GOAL_PER_WEEK = 2;                  // spec 1: about 2 lessons a week
   var LEECH = 4;                          // spec 4.5: forgotten 4 times or more = a problem word
+  var CLEAR_STREAK = 3;                   // spec 4.5: right 3 times in a row since the last miss = off the list
+  var CLEAR_DAYS = 21;                    // spec 4.5: or next review 21 days or more away = off the list
   var WEEK = 7 * FSRS.DAY;
   var MAX_CARD_MS = 2 * 60 * 1000;        // a card left on screen longer than this counts as 2 minutes
 
@@ -176,17 +178,33 @@ var Progress = (function () {
     });
     return m;
   }
+  // Right answers in a row since the card's last miss (Again), from the review log.
+  function streaks() {
+    var out = {};
+    realLog().slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (r) {
+      out[r.card] = r.rating === 1 ? 0 : (out[r.card] || 0) + 1;
+    });
+    return out;
+  }
+  // A card leaves Problem words and Getting close once it is right 3 times in a row since its
+  // last miss, or its next review is 21 days or more away. A new miss brings it back.
+  function recovered(x, run) {
+    if ((run || 0) >= CLEAR_STREAK) return true;
+    return x.state === 'review' && x.last > 0 && (x.due - x.last) >= CLEAR_DAYS * FSRS.DAY;
+  }
+  function isProblem(x, run) { return !!x && x.lapses >= LEECH && !recovered(x, run); }
   function problemCards() {
-    var st = Cards.states();
-    return Cards.studyCards().filter(function (c) { return st[c.id] && st[c.id].lapses >= LEECH; })
+    var st = Cards.states(), sk = streaks();
+    return Cards.studyCards().filter(function (c) { return isProblem(st[c.id], sk[c.id]); })
       .sort(function (a, b) { return st[b.id].lapses - st[a.id].lapses; });
   }
-  // Getting close: forgotten twice or three times, or missed 4 times or more in all.
+  // Getting close: forgotten twice or three times, or missed 4 times or more in all,
+  // and not yet recovered (same test as Problem words).
   function watchCards() {
-    var st = Cards.states(), m = misses();
+    var st = Cards.states(), m = misses(), sk = streaks();
     return Cards.studyCards().filter(function (c) {
       var x = st[c.id];
-      if (!x || x.lapses >= LEECH) return false;
+      if (!x || x.lapses >= LEECH || recovered(x, sk[c.id])) return false;
       return x.lapses >= 2 || (m[c.id] && m[c.id].total >= 4);
     }).sort(function (a, b) { return ((m[b.id] || {}).total || 0) - ((m[a.id] || {}).total || 0); });
   }
@@ -301,23 +319,25 @@ var Progress = (function () {
 
   // ---------- Problem words screen ----------
   function renderProblems() {
-    var list = problemCards(), watch = watchCards(), m = misses(), st = Cards.states();
+    var list = problemCards(), watch = watchCards(), m = misses(), st = Cards.states(), sk = streaks();
     var box = $('pw-list');
     clear(box);
     $('pw-intro').textContent = list.length ?
       list.length + (list.length === 1 ? ' card has' : ' cards have') + ' been forgotten ' + LEECH + ' times or more after being learned.' :
       'No problem words yet. A card becomes one when it has been forgotten ' + LEECH + ' times after being learned.';
+    $('pw-intro').textContent += ' A card leaves this page once you get it right ' + CLEAR_STREAK +
+      ' times in a row, or its next review is ' + CLEAR_DAYS + ' days or more away.';
     $('pw-practice').disabled = !list.length;
     $('pw-help').hidden = !Claude.ready() || !list.length;
-    list.forEach(function (c) { box.appendChild(pwRow(c, st[c.id], m[c.id])); });
+    list.forEach(function (c) { box.appendChild(pwRow(c, st[c.id], m[c.id], sk[c.id])); });
     var wb = $('pw-watch');
     clear(wb);
     $('pw-watch-box').hidden = !watch.length;
     $('pw-watch-sum').textContent = 'Getting close (' + watch.length + ')';
-    watch.forEach(function (c) { wb.appendChild(pwRow(c, st[c.id], m[c.id])); });
+    watch.forEach(function (c) { wb.appendChild(pwRow(c, st[c.id], m[c.id], sk[c.id])); });
     $('pw-msg').textContent = '';
   }
-  function pwRow(c, x, miss) {
+  function pwRow(c, x, miss, run) {
     var row = el('div', 'pw-row');
     var body = el('div', 'pw-body');
     body.appendChild(el('p', 'pw-word', Tutor.cardWord(c)));
@@ -331,6 +351,7 @@ var Progress = (function () {
       if (miss.wrong) why.push('wrong ' + miss.wrong + '×');
       if (why.length) bits.push(why.join(', '));
     }
+    if (run) bits.push('right ' + run + '× in a row now (' + CLEAR_STREAK + ' clears it)');
     body.appendChild(el('p', 'hint small', bits.join(' · ')));
     row.appendChild(body);
     var tools = el('div', 'pw-tools');
@@ -349,8 +370,8 @@ var Progress = (function () {
 
   // ---------- practice by filter (spec 3.4) ----------
   function matcher(f) {
-    var st = Cards.states();
-    if (f === 'problems') return function (c) { return st[c.id] && st[c.id].lapses >= LEECH; };
+    var st = Cards.states(), sk = streaks();
+    if (f === 'problems') return function (c) { return isProblem(st[c.id], sk[c.id]); };
     if (f === 'verbs') return function (c) { return c._deck === 'verbs'; };
     if (f === 'csob') return function (c) { return c._deck === 'csob'; };
     if (f === 'mine') return function (c) { return c._deck === 'mine'; };
