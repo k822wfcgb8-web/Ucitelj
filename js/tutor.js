@@ -137,6 +137,7 @@ var Tutor = (function () {
     e.input.value = '';
     e.input.placeholder = cfg.placeholder || '';
     e.input.setAttribute('lang', cfg.croatianInput ? 'hr' : 'en');
+    e.box.querySelector('.sheet').insertBefore(e.ask, e.status);   // a conversation moves it below the answers
     show(e.ask, !!cfg.input);
     show(e.keys, !!cfg.croatianInput);
     show(e.harder, !!cfg.harder);
@@ -210,7 +211,7 @@ var Tutor = (function () {
     e.go.disabled = true;
     e.status.textContent = 'Asking Claude…';
     e.status.className = 'status';
-    e.reply.textContent = '';
+    e.reply.textContent = opts.waiting || '';
     show(e.unsure, false);
     e.cost.textContent = '';
     clear(e.acts);
@@ -219,7 +220,7 @@ var Tutor = (function () {
       if (P !== mine) return r;   // the panel was closed or reused meanwhile
       P.busy = false;
       e.go.disabled = false;
-      if (!r.ok) { e.status.textContent = r.error; e.status.className = 'status fail'; return r; }
+      if (!r.ok) { e.status.textContent = r.error; e.status.className = 'status fail'; if (opts.onFail) opts.onFail(); return r; }
       e.status.textContent = '';
       var text = tidy(r.text);
       var unsure = '';
@@ -353,13 +354,62 @@ var Tutor = (function () {
       } });
   }
 
+  // Ask the professor is a conversation (1.2.0): after each answer the learner can ask a follow-up,
+  // and Claude sees the earlier questions and answers. Nothing is saved unless the learner
+  // presses Save to notes (or another button under the answer). New question starts again.
+  var MAX_TURNS = 10;
   function professor(c) {
+    var talk = [];   // { q, a } for each question answered so far
+    function transcript(extraQ) {
+      var parts = talk.map(function (t, i) { return (i ? 'Follow-up: ' : 'You asked: ') + t.q + '\n\n' + t.a; });
+      if (extraQ) parts.push((talk.length ? 'Follow-up: ' : 'You asked: ') + extraQ);
+      return parts.join('\n\n———\n\n');
+    }
+    function messages(q) {
+      var m = [];
+      talk.forEach(function (t, i) {
+        m.push({ role: 'user', content: i ? 'Follow-up question: ' + t.q : (c ? describeCard(c) + '\n\n' : '') + 'The learner asks: ' + t.q });
+        m.push({ role: 'assistant', content: t.a });
+      });
+      m.push({ role: 'user', content: talk.length ? 'Follow-up question: ' + q : (c ? describeCard(c) + '\n\n' : '') + 'The learner asks: ' + q });
+      return m;
+    }
+    function conversationMode() {
+      var e = els();
+      // The question box goes under the answers, so a follow-up needs no scrolling back up.
+      e.box.querySelector('.sheet').insertBefore(e.ask, e.add);
+      e.input.value = '';
+      e.input.placeholder = 'Ask a follow-up question';
+      e.go.textContent = 'Ask a follow-up';
+      clear(e.extra);
+      e.extra.appendChild(button('🆕 New question', function () { professor(c); }));
+      if (talk.length >= MAX_TURNS) {
+        show(e.ask, false);
+        e.status.textContent = 'That is ' + MAX_TURNS + ' questions in this conversation. Press New question to start again: a long conversation costs more each time.';
+        e.status.className = 'status';
+      }
+    }
     open({ title: 'Ask the professor', about: c ? 'About the card: ' + cardWord(c) : 'Ask anything about Croatian grammar, a word or a handout.',
       card: c || null, input: true, harder: true, notes: true, placeholder: 'Your question', goLabel: 'Ask', onGo: function (q) {
         if (!q) return;
         var hard = $('t-harder').checked;
-        call(hard ? 'harder' : 'professor', (c ? describeCard(c) + '\n\n' : '') + 'The learner asks: ' + q, { question: q }).then(function (r) {
-          if (r.ok) $('t-reply').textContent = 'You asked: ' + q + '\n\n' + r.shown;
+        var first = talk.length ? talk[0].q : q;
+        show($('t-ask'), false);
+        call(hard ? 'harder' : 'professor', talk.length ? messages(q) : messages(q)[0].content, { question: first, noActs: true, waiting: transcript(q),
+          onFail: function () {
+            $('t-reply').textContent = transcript();
+            if (talk.length) replyActions(talk[0].q + (talk.length > 1 ? ' (and ' + (talk.length - 1) + (talk.length === 2 ? ' follow-up)' : ' follow-ups)') : ''), transcript());
+            show($('t-ask'), true);
+            $('t-input').value = q;   // the question is kept, so Ask again just works
+          } }).then(function (r) {
+          if (!r.ok || r.shown === undefined) return;   // failed, or the panel was closed meanwhile
+          talk.push({ q: q, a: r.shown });
+          var all = transcript();
+          $('t-reply').textContent = all;
+          var label = first + (talk.length > 1 ? ' (and ' + (talk.length - 1) + (talk.length === 2 ? ' follow-up)' : ' follow-ups)') : '');
+          replyActions(label, all);
+          show($('t-ask'), true);
+          conversationMode();
         });
       } });
   }

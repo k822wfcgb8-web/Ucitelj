@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.18 (20 Dec 2026): Ask the professor is a conversation: the learner can ask follow-up questions and Claude sees the earlier ones, up to 10 per conversation; saving to notes keeps the whole conversation (Section 4.6), asked for by the learner.
 Revision 4.17 (19 Dec 2026): a card leaves Problem words and Getting close once it is right 3 times in a row since its last miss, or its next review is 21 days or more away (Section 4.5), asked for by the learner.
 Revision 4.16 (19 Dec 2026): the app is at version 1.0.0, and versions follow a three-step rule (Section 7.4), chosen by the learner.
 Revision 4.15 (9 Dec 2026): a Travel deck of travel phrases, each card filed under the Tako Lako lesson where its key word first comes up, with a Settings switch that opens them all early for a trip (Section 3.4), chosen by the learner. Each phrase is one card, never copied into a unit deck, so nothing is reviewed twice.
@@ -166,7 +167,7 @@ Every Claude feature starts from a button the learner presses. Each one is told 
 | **New sentence** | on any card | writes a short new sentence with that word or form, using only words already learned, for the learner to translate; then marks the learner's translation and explains any mistake | Sonnet |
 | **Check my sentence** | on any card | the learner writes their own sentence with the word; Claude corrects it gently and explains | Sonnet |
 | **Help with problem words** | Problem words list | writes a short story or memory hook using those words, at the learner's level | Sonnet |
-| **Ask the professor** | anywhere | answers a free question about grammar, a word or a handout. **Think harder** sends it to Opus. Answers can be saved to notes linked to the card | Sonnet / Opus |
+| **Ask the professor** | anywhere | answers a free question about grammar, a word or a handout, then takes **follow-up questions** in the same conversation (up to 10; **New question** starts again; revision 4.18). **Think harder** sends a question to Opus. The conversation can be saved to notes linked to the card | Sonnet / Opus |
 | **Quick lookup** | anywhere | English ↔ Croatian lookup with gender and case notes; **Hear it** / Slower for the Croatian word (device voice, revision 4.10); **Add to my cards** | Haiku |
 
 Rules for Claude's output:

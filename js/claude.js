@@ -84,6 +84,8 @@ var Claude = (function () {
 
   // Run one of the TASKS. system is a list of text blocks: the last block that should stay the
   // same between presses gets a cache mark, so repeated parts are cheaper (spec 5.3).
+  // userText is one question, or (1.2.0) a whole conversation: a list of { role, content }
+  // messages, user and assistant in turn, ending with the learner's newest question.
   // Resolves with { ok, text, costUsd, usage, tier, model, error }.
   function run(task, systemBlocks, userText) {
     var t = TASKS[task];
@@ -98,7 +100,7 @@ var Claude = (function () {
       max_tokens: t.maxTokens,
       output_config: { effort: t.effort },
       system: system,
-      messages: [{ role: 'user', content: userText }]
+      messages: messagesFor(userText)
     };
     // Sonnet and Opus: if a safety check declines a harmless question, Anthropic retries it on
     // another model by itself. If this account does not offer that, ask again without it.
@@ -129,6 +131,15 @@ var Claude = (function () {
     }, function () {
       return { ok: false, status: 0, error: explain(0) };
     });
+  }
+
+  // A conversation gets a cache mark on its newest message too, so the next follow-up
+  // reads the earlier turns from the cache at a tenth of the price.
+  function messagesFor(userText) {
+    if (!Array.isArray(userText)) return [{ role: 'user', content: userText }];
+    var m = userText.map(function (x) { return { role: x.role, content: [{ type: 'text', text: String(x.content) }] }; });
+    if (m.length > 1) m[m.length - 1].content[0].cache_control = { type: 'ephemeral' };
+    return m;
   }
 
   function explain(status, message) {
