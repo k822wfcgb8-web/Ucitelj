@@ -4,6 +4,12 @@ A flashcard web app for learning Croatian, following the *Tako Lako* course, wit
 
 Current stage: **Phase 4, progress and speaking.** The real class decks live in the learner's private `tutor-data` repo (never in this public repo). The app downloads them, shows each new card for approval, opens cards lesson by lesson, and syncs every answer through `tutor-data` so each device carries on where the last one stopped. With a Claude key in Settings, buttons on each card and on the Today screen call Claude to explain, check, make sentences, answer questions and look words up. A Progress page shows the pace against the goal, how well cards are remembered and the problem words; extra practice can be filtered by unit, verbs, class cards or problem words; a deck's word list can be printed; and, where Safari's Croatian dictation works, answers can be spoken. The Phase 0 test page is still available as `checks.html` (Settings → Device checks).
 
+## Credits
+
+- *Tako Lako* by Dr. Frane Karabatić, University of Texas at Austin, 2025: https://utexas.pressbooks.pub/takolako/ , licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Most cards are adapted from it (turned into flashcards, moved between lessons, with added notes, pictures, wrong answer choices and extra forms). The adapted cards are under the same license. The decks themselves live in the private `tutor-data` repo.
+- Croatian School of Boston (Hrvatska škola Boston), https://croatianschoolofboston.org/uci : the weekly class lessons behind the class cards, used for personal study.
+- Claude (Anthropic) writes the explanations and tutor answers. FSRS (open spaced-repetition algorithm) schedules the cards.
+
 ## Setting up a device
 
 1. **Croatian voice.** iPhone and iPad: Settings → Accessibility → Spoken Content → Voices → Croatian, then download a voice. Mac: System Settings → Accessibility → Spoken Content → System voice → Manage Voices → Croatian.
@@ -22,6 +28,7 @@ Current stage: **Phase 4, progress and speaking.** The real class decks live in 
 
 ## Version history
 
+- **1.2.1** (20 Dec 2026): Settings → About and credits names the sources: *Tako Lako* by Dr. Frane Karabatić (CC BY-SA 4.0, with what the cards change), the Croatian School of Boston, Claude and FSRS. No Claude.
 - **1.2.0** (20 Dec 2026): Ask the professor (and 🎓 Ask about this) is now a conversation. After each answer you can ask a follow-up, and Claude remembers the earlier questions and answers. The question box moves under the answers; 🆕 New question starts again. Save to notes, Add to my questions and This looks wrong take the whole conversation. Up to 10 questions per conversation, since each follow-up costs a little more than the one before.
 - **1.1.0** (19 Dec 2026): Words can now leave Problem words (and Getting close). A card comes off the list once you get it right 3 times in a row since your last miss, or once its next review is 21 days or more away; a new miss can bring it back. Each card on the list shows how many times in a row you have got it right. No Claude.
 - **1.0.0** (19 Dec 2026): First full release. Phases 0 to 4 are done and in daily use on Mac, iPad and iPhone. No change to how the app works; from here, bigger new features raise the first number.
