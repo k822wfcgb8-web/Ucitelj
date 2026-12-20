@@ -28,6 +28,7 @@ Current stage: **Phase 4, progress and speaking.** The real class decks live in 
 
 ## Version history
 
+- **1.3.0** (20 Dec 2026): Your decks has its own page, so the Today page is shorter. Open it with 📚 Your decks at the bottom of Today (next to Settings); it shows each deck, the current lesson and the held-back cards button. When cards are held back, the button says how many. No Claude.
 - **1.2.1** (20 Dec 2026): Settings → About and credits names the sources: *Tako Lako* by Dr. Frane Karabatić (CC BY-SA 4.0, with what the cards change), the Croatian School of Boston, Claude and FSRS. No Claude.
 - **1.2.0** (20 Dec 2026): Ask the professor (and 🎓 Ask about this) is now a conversation. After each answer you can ask a follow-up, and Claude remembers the earlier questions and answers. The question box moves under the answers; 🆕 New question starts again. Save to notes, Add to my questions and This looks wrong take the whole conversation. Up to 10 questions per conversation, since each follow-up costs a little more than the one before.
 - **1.1.0** (19 Dec 2026): Words can now leave Problem words (and Getting close). A card comes off the list once you get it right 3 times in a row since your last miss, or once its next review is 21 days or more away; a new miss can bring it back. Each card on the list shows how many times in a row you have got it right. No Claude.

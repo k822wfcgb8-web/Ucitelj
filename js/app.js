@@ -11,11 +11,12 @@
   $('version').textContent = 'Version ' + APP_VERSION;
 
   // ---------- screens ----------
-  var SCREENS = ['home', 'review', 'done', 'settings', 'approve', 'questions', 'progress', 'problems', 'print'];
+  var SCREENS = ['home', 'review', 'done', 'settings', 'approve', 'questions', 'progress', 'problems', 'print', 'decks'];
   function go(name) {
     SCREENS.forEach(function (s) { $(s).hidden = s !== name; });
     window.scrollTo(0, 0);
     if (name === 'home') renderHome();
+    if (name === 'decks') renderDecks();
     if (name === 'settings') renderSettings();
     if (name === 'questions') Tutor.openQuestions();
     if (name === 'progress') Progress.render();
@@ -55,9 +56,50 @@
       if (r.changed && !$('questions').hidden) Tutor.openQuestions();
       if (r.changed && !$('progress').hidden) Progress.render();
       if (!$('home').hidden) renderHome();
+      if (!$('decks').hidden) renderDecks();
       if (!$('settings').hidden) renderSyncStatus();
       return r;
     });
+  }
+
+  // Your decks page (also refreshed with Today, so the button shows held-back cards).
+  function renderDecks() {
+    var now = Date.now();
+    var list = $('deck-list');
+    while (list.firstChild) list.removeChild(list.firstChild);
+    var pool = Cards.poolDecks();
+    if (!pool.length) {
+      var p0 = document.createElement('p');
+      p0.className = 'hint';
+      p0.textContent = 'No approved cards yet.';
+      list.appendChild(p0);
+    }
+    pool.forEach(function (d) {
+      var o = Cards.overview(now, d.deck);
+      var box = document.createElement('div');
+      box.className = 'deck';
+      var h = document.createElement('p');
+      h.className = 'deck-title';
+      h.textContent = d.title;
+      var st = document.createElement('p');
+      st.textContent = o.total + ' open cards: ' + o.review + ' learned, ' + o.learning + ' learning, ' +
+        o.fresh + ' not started. Due tomorrow: ' + o.dueTomorrow + '.' +
+        (o.locked ? ' ' + o.locked + ' more open in later lessons.' : '');
+      box.appendChild(h);
+      if (d.about) { var ab = document.createElement('p'); ab.className = 'hint'; ab.textContent = d.about; box.appendChild(ab); }
+      box.appendChild(st);
+      list.appendChild(box);
+    });
+    var s = Library.study();
+    var les = Library.lessons().filter(function (l) { return l.id === s.lesson; })[0];
+    $('h-lesson').textContent = Library.deckList().length ?
+      'Current lesson: ' + s.lesson + (les && les.title ? ' ' + les.title : '') + ' (change in Settings).' : '';
+
+    // Held-back cards
+    var nh = Library.deckList().reduce(function (n, d) { return n + Library.held(d).length; }, 0);
+    $('h-held-row').hidden = !nh;
+    $('h-held').textContent = 'Held-back cards (' + nh + '): look again';
+    $('h-decks').textContent = '📚 Your decks' + (nh ? ' (' + nh + ' held back)' : '');
   }
 
   // ---------- Today ----------
@@ -97,36 +139,7 @@
       (nn.left === 1 ? ' card' : ' cards') + ' left in that lesson).' +
       (upTo && String(upTo) !== String(nn.lesson) ? ' Earlier lessons finish first; lessons are open up to ' + upTo + '.' : '') : '';
 
-    // Decks
-    var list = $('deck-list');
-    while (list.firstChild) list.removeChild(list.firstChild);
-    var pool = Cards.poolDecks();
-    if (!pool.length) {
-      var p0 = document.createElement('p');
-      p0.className = 'hint';
-      p0.textContent = 'No approved cards yet.';
-      list.appendChild(p0);
-    }
-    pool.forEach(function (d) {
-      var o = Cards.overview(now, d.deck);
-      var box = document.createElement('div');
-      box.className = 'deck';
-      var h = document.createElement('p');
-      h.className = 'deck-title';
-      h.textContent = d.title;
-      var st = document.createElement('p');
-      st.textContent = o.total + ' open cards: ' + o.review + ' learned, ' + o.learning + ' learning, ' +
-        o.fresh + ' not started. Due tomorrow: ' + o.dueTomorrow + '.' +
-        (o.locked ? ' ' + o.locked + ' more open in later lessons.' : '');
-      box.appendChild(h);
-      if (d.about) { var ab = document.createElement('p'); ab.className = 'hint'; ab.textContent = d.about; box.appendChild(ab); }
-      box.appendChild(st);
-      list.appendChild(box);
-    });
-    var s = Library.study();
-    var les = Library.lessons().filter(function (l) { return l.id === s.lesson; })[0];
-    $('h-lesson').textContent = Library.deckList().length ?
-      'Current lesson: ' + s.lesson + (les && les.title ? ' ' + les.title : '') + ' (change in Settings).' : '';
+    renderDecks();
 
     // Claude and the teacher list
     var ready = Claude.ready();
@@ -141,10 +154,6 @@
     var nq = Tutor.openCount();
     $('h-questions').textContent = '❓ Questions for my teacher' + (nq ? ' (' + nq + ')' : '');
 
-    // Held-back cards
-    var nh = Library.deckList().reduce(function (n, d) { return n + Library.held(d).length; }, 0);
-    $('h-held-row').hidden = !nh;
-    $('h-held').textContent = 'Held-back cards (' + nh + '): look again';
 
     // Approvals
     var pend = Library.pendingDecks();
@@ -423,6 +432,7 @@
     }
   });
   $('h-progress').addEventListener('click', function () { go('progress'); });
+  $('h-decks').addEventListener('click', function () { go('decks'); });
   $('h-problems').addEventListener('click', function () { go('problems'); });
   $('h-print').addEventListener('click', function () { go('print'); });
   $('p-go-problems').addEventListener('click', function () { go('problems'); });

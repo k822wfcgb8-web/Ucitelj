@@ -77,13 +77,8 @@
       <p class="hint small">Every card you reviewed today, in a new order, as often as you like. Practice only: answers are not saved and your schedule does not change. Cards you are still learning are left out (they come back today anyway).</p>
       <p class="hint" id="pr-msg"></p>
     </div>
-    <div class="card">
-      <h2>Your decks</h2>
-      <div id="deck-list"></div>
-      <p class="hint" id="h-lesson"></p>
-      <div class="row" id="h-held-row" hidden><button type="button" id="h-held"></button></div>
-    </div>
     <div class="row">
+      <button type="button" id="h-decks">📚 Your decks</button>
       <button type="button" id="open-settings">⚙︎ Settings</button>
       <button type="button" id="sync-now">⟳ Sync now</button>
     </div>
@@ -221,6 +216,17 @@
       <h2>My cards</h2>
       <p class="hint">Words added from Quick lookup. Each one is studied both ways. From Claude, not reviewed yet.</p>
       <div id="q-mine"></div>
+    </div>
+  </section>
+
+  <!-- ========== Your decks ========== -->
+  <section id="decks" class="screen" hidden>
+    <div class="row"><button type="button" class="back">← Back</button></div>
+    <div class="card">
+      <h2>Your decks</h2>
+      <div id="deck-list"></div>
+      <p class="hint" id="h-lesson"></p>
+      <div class="row" id="h-held-row" hidden><button type="button" id="h-held"></button></div>
     </div>
   </section>
 
