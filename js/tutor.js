@@ -217,12 +217,13 @@ var Tutor = (function () {
     clear(e.acts);
     return Claude.run(task, systemBlocks(), userText).then(function (r) {
       if (r.costUsd) record({ kind: 'usage', id: uid(), task: task, tier: r.tier, cost: Math.round(r.costUsd * 1e6) / 1e6 });
-      if (P !== mine) return r;   // the panel was closed or reused meanwhile
+      // The panel was closed or reused meanwhile: report it as not done, so no caller reads a reply that was never shown.
+      if (P !== mine) return { ok: false, closed: true, error: 'The panel was closed.', tier: r.tier, costUsd: r.costUsd };
       P.busy = false;
       e.go.disabled = false;
       if (!r.ok) { e.status.textContent = r.error; e.status.className = 'status fail'; if (opts.onFail) opts.onFail(); return r; }
       e.status.textContent = '';
-      var text = tidy(r.text);
+      var text = tidy(r.text);   // tidy() turns a missing text into ''
       var unsure = '';
       var m = /^\s*UNSURE:\s*(.*)\n?/i.exec(text);
       if (m) { unsure = m[1].trim(); text = text.slice(m[0].length).trim(); }
@@ -296,7 +297,7 @@ var Tutor = (function () {
         'Diacritics count: a missing or wrong č ć š ž đ makes it wrong. Start your reply with exactly YES or NO on its own line, then explain why in one to three sentences.',
         { noShow: true, question: 'Is "' + given + '" also right for ' + cardWord(c) + '?' }).then(function (r) {
         if (!r.ok) return;
-        var text = r.shown;
+        var text = r.shown || '';
         var yes = /^\s*YES\b/i.test(text) && !r.unsure;
         var body = text.replace(/^\s*(YES|NO)\b[.!:]?\s*/i, '');
         $('t-reply').textContent = (yes ? '✓ Claude says yes. ' : /^\s*YES\b/i.test(text) ? 'Claude thinks so, but is not sure. ' : '✗ Claude says no. ') + body;
