@@ -28,6 +28,7 @@ Current stage: **Phase 4, progress and speaking.** The real class decks live in 
 
 ## Version history
 
+- **1.3.2** (22 Dec 2026): Fixes a greyed-out Ask button. If a Claude panel was closed before Claude's reply arrived, the button stayed off in every panel opened after it, until the app was reloaded. Now it is switched on again each time a panel opens. No change to what Claude is asked.
 - **1.3.1** (21 Dec 2026): Fixes a "Something went wrong … Unfinished task … text.replace" message. It came when a Claude panel (for example Was I right?) was closed, or the next card was opened, before Claude's reply arrived. Now a late reply is quietly ignored. No change to what Claude is asked.
 - **1.3.0** (20 Dec 2026): Your decks has its own page, so the Today page is shorter. Open it with 📚 Your decks at the bottom of Today (next to Settings); it shows each deck, the current lesson and the held-back cards button. When cards are held back, the button says how many. No Claude.
 - **1.2.1** (20 Dec 2026): Settings → About and credits names the sources: *Tako Lako* by Dr. Frane Karabatić (CC BY-SA 4.0, with what the cards change), the Croatian School of Boston, Claude and FSRS. No Claude.

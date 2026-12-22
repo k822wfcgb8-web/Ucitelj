@@ -143,6 +143,7 @@ var Tutor = (function () {
     show(e.harder, !!cfg.harder);
     $('t-harder').checked = false;
     e.go.textContent = cfg.goLabel || 'Ask Claude';
+    e.go.disabled = false;   // 1.3.2: it stays off if the last panel was closed before Claude replied
     e.status.textContent = '';
     e.status.className = 'status';
     e.reply.textContent = '';
