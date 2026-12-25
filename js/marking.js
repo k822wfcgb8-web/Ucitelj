@@ -134,11 +134,11 @@ var Marking = (function () {
     };
   }
 
-  // "Is this a typo?" (0.4.10, a Settings switch). Says whether a wrong typed answer looks like
+  // The proofreading nudge (0.4.10 as "Is this a typo?", 1.8.0 "Look again"; a Settings switch). Says whether a wrong typed answer looks like
   // a slip of the fingers rather than not knowing: 'keyboard' when it matches once US and Croatian
   // keyboard letters are swapped (y/z, and [ ] ; ' \\ where š đ č ć ž sit), 'letter' when one letter
   // is extra, missing, wrong or two neighbours are swapped (answers of 4 letters or more, and never
-  // for č ć š ž đ alone: those stay strict). Otherwise ''. Never uses Claude.
+  // for č ć š ž đ alone: those stay strict), or when a sentence has a few such slips. Otherwise ''. Never uses Claude.
   var KEYS = { '[': 'š', '{': 'Š', ']': 'đ', '}': 'Đ', ';': 'č', ':': 'Č', "'": 'ć', '"': 'Ć', '\\': 'ž', '|': 'Ž' };
   function typoKind(raw, answers) {
     var list = (answers || []).filter(function (x) { return x; });
@@ -155,10 +155,25 @@ var Marking = (function () {
       // 4+ letters: one slip. 12+ letters (sentences): up to two slips.
       if (n >= 4 && (dd.distance === 1 || neighbours(t, a))) kind = 'letter';
       else if (n >= 12 && dd.distance === 2) kind = 'letter';
+      else if (sentenceSlips(t, a)) kind = 'letter';
       // 2-3 letters: only a key right next to the right one (small phone keyboards).
       else if (n >= 2 && dd.distance === 1 && dd.ops.some(function (o) { return o.op === 'sub' && nextKey(o.typed, o.want); })) kind = 'letter';
     });
     return kind;
+  }
+  // A sentence (3 words or more) with every word in its place and one small slip in up to three of
+  // them, but in no more than half (1.8.0). A missing, extra or different word is a real mistake.
+  function sentenceSlips(t, a) {
+    var x = t.split(' '), y = a.split(' '), off = 0;
+    if (y.length < 3 || x.length !== y.length) return false;
+    for (var i = 0; i < y.length; i++) {
+      if (x[i] === y[i]) continue;
+      off += 1;
+      var slip = plain(x[i]) === plain(y[i]) || neighbours(x[i], y[i]) ||
+        (Array.from(y[i]).length >= 3 && charDiff(x[i], y[i]).distance === 1);
+      if (!slip) return false;
+    }
+    return off <= 3 && off * 2 <= y.length;
   }
   // Keys side by side in a row of a phone or Mac keyboard (English and Croatian layouts).
   var ROWS = ['qwertzuiop', 'qwertyuiop', 'asdfghjkl', 'yxcvbnm', 'zxcvbnm'];

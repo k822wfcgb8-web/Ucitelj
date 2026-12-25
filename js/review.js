@@ -12,7 +12,7 @@ var Review = (function () {
   var started = 0;        // when this card appeared
   var result = null;      // { how, given, correct }
   var again = {};         // dry run: cards already sent round once more after a miss
-  var typoAsked = null;   // id of the card already given its "Is this a typo?" second try
+  var looked = false;     // this card has had its "Look again" nudge (one each time it is shown)
   var suggested = 0;      // the rating picked for the learner
   var lastId = null;
   var onFinish = null;
@@ -106,6 +106,7 @@ var Review = (function () {
     dry = !!(queue.dry || n.dry);
     current = n.card;
     result = null;
+    looked = false;
     started = Date.now();
     render(current);
   }
@@ -354,14 +355,15 @@ var Review = (function () {
     // The card's answers, plus any answer Claude accepted with "Was I right?" (spec 4.3).
     var answers = [current.back].concat(current.alt || [], Tutor.altsFor(current.id));
     var m = Marking.mark(inp.value, answers);
-    // "Is this a typo?" (0.4.10): one more try for a slip of the fingers, once per card.
-    if (!m.correct && Cards.settings().typo && typoAsked !== current.id) {
+    // The proofreading nudge (0.4.10, reworded in 1.8.0): one more try when the answer is nearly right.
+    // It says that something is off, never where.
+    if (!m.correct && Cards.settings().typo && !looked) {
       var kind = Marking.typoKind(inp.value, answers);
       if (kind) {
-        typoAsked = current.id;
+        looked = true;
         $('typo-ask').textContent = kind === 'keyboard'
-          ? 'Is this a typo? It looks like a keyboard mix-up (y / z, or č ć š ž đ on the Croatian keyboard). Fix it and press Check.'
-          : 'Is this a typo? One letter looks off. Fix it and press Check.';
+          ? 'Look again before I mark this. It looks like a keyboard mix-up (y / z, or č ć š ž đ on the Croatian keyboard). Then press Check.'
+          : 'Look again before I mark this. Something small is off. Read it slowly, then press Check.';
         show($('typo-ask'), true);
         inp.focus();
         return;
@@ -369,6 +371,7 @@ var Review = (function () {
     }
     show($('typo-ask'), false);
     result = { how: 'typed', given: inp.value, correct: m.correct };
+    if (looked) result.looked = true;
     tidy();
     inp.disabled = true;
     show($('check'), false);

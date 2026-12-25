@@ -281,6 +281,8 @@ var Cards = (function () {
     if (info.miss) log[log.length - 1].miss = info.miss;
     // Spoken answers keep everything Safari heard (spec 7.2), for a later speech lab.
     if (info.heard && info.heard.length) log[log.length - 1].heard = info.heard.slice(0, 5);
+    // Marked after a "Look again" nudge (1.8.0), so it can be seen later how often it helps.
+    if (info.looked) log[log.length - 1].looked = true;
     // Answered inside a lesson (1.4.0), so lessons and original reviews can be compared later.
     if (info.mode) log[log.length - 1].mode = info.mode;
     Store.putAside(log[log.length - 1]);

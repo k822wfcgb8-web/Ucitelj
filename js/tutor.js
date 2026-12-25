@@ -250,11 +250,14 @@ var Tutor = (function () {
       var mk = opts.marked ? /^[ \t]*MARK:[ \t]*(RIGHT|NEARLY|PARTLY|WRONG)\b.*$/im.exec(text) : null;
       if (mk) {
         text = text.replace(mk[0], '').trim();
-        if (!unsure) showMark(mk[1].toUpperCase());
+        r.mark = mk[1].toUpperCase();
+        // Nearly right: the answer is held back once, so the learner can look again first (1.8.0).
+        r.held = !!opts.hold && !unsure && r.mark === 'NEARLY';
+        if (!unsure && !r.held) showMark(r.mark);
       }
       r.shown = text;
       r.unsure = unsure;
-      if (!opts.noShow) e.reply.textContent = text;
+      if (!opts.noShow && !r.held) e.reply.textContent = text;
       e.cost.textContent = Claude.MODELS[r.tier].name + ' · about ' + money(r.costUsd, true);
       if (unsure) {
         e.unsure.textContent = 'Unsure — ask your teacher: ' + unsure + ' (Added to Questions for my teacher.)';
@@ -262,7 +265,7 @@ var Tutor = (function () {
         record({ kind: 'question', qkind: 'unsure', id: uid(), text: (opts.question || P.title) + ' (Claude was unsure: ' + unsure + ')',
           detail: text, card: P.card ? P.card.id : '', deck: P.card ? P.card._deck : '' });
       }
-      if (!opts.noActs) replyActions(opts.question || P.title, text);
+      if (!opts.noActs && !r.held) replyActions(opts.question || P.title, text);
       return r;
     });
   }
@@ -337,13 +340,57 @@ var Tutor = (function () {
     } });
   }
 
+  // Marking a written sentence, with the proofreading nudge (1.8.0). When Claude finds it nearly right,
+  // its answer is kept back once and the learner is asked to look again. A changed sentence is sent to
+  // Claude again; the same sentence, or Show me, brings up the answer already here, at no extra cost.
+  // cfg: { task, goLabel, prompt(typed), question(typed), before(), waiting (text above the box), again(), shown(), failed() }
+  function sentenceMarker(cfg) {
+    var held = null, looked = false;
+    function present(typed, text) {
+      $('t-reply').textContent = 'You wrote: ' + typed + '\n\n' + text;
+      $('t-go').textContent = cfg.goLabel;
+      held = null;
+      looked = false;
+      if (cfg.shown) cfg.shown();
+    }
+    function reveal() {
+      var h = held;
+      if (!h) return;
+      clear($('t-extra'));
+      showMark(h.mark);
+      present(h.typed, h.text);
+      replyActions(cfg.question(h.typed), h.text);
+    }
+    return function (typed) {
+      if (!typed) return;
+      if (held && held.typed === typed) { reveal(); return; }
+      held = null;
+      clear($('t-extra'));
+      if (cfg.before) cfg.before();
+      call(cfg.task, cfg.prompt(typed), { marked: true, hold: Cards.settings().typo && !looked, question: cfg.question(typed) }).then(function (r) {
+        if (r.closed) return;
+        if (!r.ok) { if (cfg.failed) cfg.failed(); return; }
+        if (!r.held) { present(typed, r.shown); return; }
+        looked = true;
+        held = { typed: typed, text: r.shown, mark: r.mark };
+        $('t-reply').textContent = cfg.waiting ? cfg.waiting() : '';
+        $('t-status').textContent = 'Look again before I mark this. It is nearly right, but something small is off. Read it slowly, fix it, then press Check again.';
+        $('t-status').className = 'status warn';
+        $('t-go').textContent = 'Check again';
+        show($('t-ask'), true);
+        $('t-extra').appendChild(button('Show me', reveal));
+        if (cfg.again) cfg.again();
+        $('t-input').focus();
+      });
+    };
+  }
+
   // New sentence: Claude writes an English sentence with the word; the learner translates; Claude marks it.
   // Another sentence is there before and after marking (1.5.0). used: the sentences already given for this card.
   function newSentence(c, used) {
     var task = null;
     used = used || [];
     function another() {
-      clear($('t-extra'));
       $('t-extra').appendChild(button('Another sentence', function () { newSentence(c, used); }));
     }
     open({ title: 'New sentence', about: 'With: ' + cardWord(c), card: c, input: true, croatianInput: true,
@@ -357,39 +404,39 @@ var Tutor = (function () {
           if (!r.ok) return;
           var en = /EN:\s*(.+)/i.exec(r.shown), hr = /HR:\s*(.+)/i.exec(r.shown);
           task = { en: en ? en[1].trim() : r.shown, hr: hr ? hr[1].trim() : '' };
-          $('t-reply').textContent = 'Write this in Croatian:\n\n' + task.en;
+          $('t-reply').textContent = sentence();
           used.push(task.en);
           another();
           show($('t-ask'), true);
           $('t-input').focus();
         });
-      }, onGo: function (typed) {
-        if (!task || !typed) return;
-        show($('t-ask'), false);
-        clear($('t-extra'));
-        call('marktrans', 'The learner was asked to translate this English sentence into Croatian: "' + task.en + '"\n' +
+      }, onGo: function (typed) { if (task) marker(typed); } });
+    function sentence() { return 'Write this in Croatian:\n\n' + task.en; }
+    var marker = sentenceMarker({
+      task: 'marktrans', goLabel: 'Check my translation', waiting: sentence, again: another, shown: function () { show($('t-ask'), false); another(); },
+      before: function () { show($('t-ask'), false); },
+      failed: function () { $('t-reply').textContent = sentence(); show($('t-ask'), true); another(); },
+      question: function (typed) { return 'Translate "' + task.en + '" (I wrote: ' + typed + ')'; },
+      prompt: function (typed) {
+        return 'The learner was asked to translate this English sentence into Croatian: "' + task.en + '"\n' +
           (task.hr ? 'A model answer is: "' + task.hr + '" (other correct versions are possible).\n' : '') +
           'The learner wrote: "' + typed + '"\n\nSay first whether it is correct standard Croatian with the same meaning. ' +
-          'Diacritics count: point out any missing or wrong č ć š ž đ. Explain each mistake briefly and give the corrected sentence.' + MARK_ASK,
-          { marked: true, question: 'Translate "' + task.en + '" (I wrote: ' + typed + ')' }).then(function (r) {
-          if (r.closed) return;
-          if (!r.ok) { $('t-reply').textContent = 'Write this in Croatian:\n\n' + task.en; show($('t-ask'), true); another(); return; }
-          $('t-reply').textContent = 'You wrote: ' + typed + '\n\n' + r.shown;
-          another();
-        });
-      } });
+          'Diacritics count: point out any missing or wrong č ć š ž đ. Explain each mistake briefly and give the corrected sentence.' + MARK_ASK;
+      }
+    });
   }
 
   function checkSentence(c) {
     open({ title: 'Check my sentence', about: 'Write your own sentence with: ' + cardWord(c), card: c, input: true, croatianInput: true,
-      placeholder: 'Your sentence in Croatian', goLabel: 'Check it', onGo: function (typed) {
-        if (!typed) return;
-        call('check', describeCard(c) + '\n\nThe learner wrote their own sentence using ' + cardWord(c) + ': "' + typed + '"\n\n' +
+      placeholder: 'Your sentence in Croatian', goLabel: 'Check it', onGo: sentenceMarker({
+        task: 'check', goLabel: 'Check it',
+        question: function (typed) { return 'Is this right: "' + typed + '"?'; },
+        prompt: function (typed) {
+          return describeCard(c) + '\n\nThe learner wrote their own sentence using ' + cardWord(c) + ': "' + typed + '"\n\n' +
           'Correct it gently. First say whether it is right. If not, give the corrected sentence, then explain each change briefly. ' +
-          'Diacritics count. Then say in English what the sentence means.' + MARK_ASK, { marked: true, question: 'Is this right: "' + typed + '"?' }).then(function (r) {
-          if (r.ok) $('t-reply').textContent = 'You wrote: ' + typed + '\n\n' + r.shown;
-        });
-      } });
+          'Diacritics count. Then say in English what the sentence means.' + MARK_ASK;
+        }
+      }) });
   }
 
   // Ask the professor is a conversation (1.2.0): after each answer the learner can ask a follow-up,
