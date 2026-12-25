@@ -467,7 +467,7 @@ var Lesson = (function () {
       e.appendChild(el('p', 'hint', ex.back));
       box.appendChild(e);
     }
-    box.appendChild(el('p', 'hint center', 'Listen, then say it aloud twice. You will be asked in a moment.'));
+    box.appendChild(el('p', 'hint center', 'Listen, then say it aloud twice. ' + (isTyped(c) ? 'In a moment you will be asked to write it in Croatian.' : 'In a moment you will be asked what it means.')));
     var b2 = button('Got it', 'primary big', done);
     box.appendChild(b2);
     b2.focus();
@@ -481,13 +481,14 @@ var Lesson = (function () {
     box.appendChild(el('p', 'meet-en', ask(c)));
     box.appendChild(croatian('prompt', full));
     box.appendChild(speakers(c.speak || full));
-    box.appendChild(el('p', 'hint center', 'Write it once while you look at it. It comes back in a few minutes.'));
+    box.appendChild(el('p', 'hint center', 'Now copy it in Croatian: type “' + full + '” in the box. It comes back in a few minutes.'));
     var inp = el('input', 'step-input');
     inp.setAttribute('lang', 'hr');
     ['autocomplete', 'autocapitalize', 'autocorrect'].forEach(function (a) { inp.setAttribute(a, 'off'); });
     inp.spellcheck = false;
     inp.setAttribute('enterkeyhint', 'done');
-    inp.setAttribute('aria-label', 'Write the Croatian');
+    inp.setAttribute('aria-label', 'Type the Croatian');
+    inp.setAttribute('placeholder', 'Type the Croatian');
     box.appendChild(inp);
     var keys = el('div', 'keys');
     ['č', 'ć', 'š', 'ž', 'đ'].forEach(function (ch) {
@@ -508,7 +509,7 @@ var Lesson = (function () {
     box.appendChild(msg);
     function check() {
       if (Marking.mark(inp.value, [full]).correct) { done(); return; }
-      msg.textContent = norm(inp.value) ? 'Not the same yet. Compare it letter by letter, č ć š ž đ too.' : 'Type it in the box, or tap Skip.';
+      msg.textContent = norm(inp.value) ? 'Not the same yet. Type the Croatian: “' + full + '”. Compare it letter by letter, č ć š ž đ too.' : 'Type the Croatian “' + full + '” in the box, or tap Skip.';
       msg.className = 'status warn';
       inp.focus();
     }
@@ -539,7 +540,7 @@ var Lesson = (function () {
   }
   function buildStep(box, c, done) {
     var t = tiles(c), chosen = [];
-    head(box, 'Build the sentence', '');
+    head(box, 'Build the Croatian sentence', '');
     box.appendChild(el('p', 'prompt build-en', c.type === 'listening' ? '🎧' : ask(c)));
     if (c.type === 'listening') { box.appendChild(speakers(c.speak || c.back)); say(c.speak || c.back); }
     var line = el('div', 'build-line'), pool = el('div', 'row center');

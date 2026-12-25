@@ -22,9 +22,9 @@ var Review = (function () {
   var KIND = {
     recognition: 'What does it mean?',
     production: 'Say it in Croatian',
-    listening: 'Listen and type what you hear',
-    verb: 'Verb form',
-    fillin: 'Fill the gap',
+    listening: 'Listen and type the Croatian you hear',
+    verb: 'Write the Croatian verb form',
+    fillin: 'Fill the gap in Croatian',
     soundpair: 'Sound pair',
     picture: 'What is this in Croatian?'
   };
