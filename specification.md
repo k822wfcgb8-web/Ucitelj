@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.19 (25 Dec 2026): the Progress page shows days studied per week and no longer a streak (Section 4.8), agreed by the learner.
 Revision 4.18 (20 Dec 2026): Ask the professor is a conversation: the learner can ask follow-up questions and Claude sees the earlier ones, up to 10 per conversation; saving to notes keeps the whole conversation (Section 4.6), asked for by the learner.
 Revision 4.17 (19 Dec 2026): a card leaves Problem words and Getting close once it is right 3 times in a row since its last miss, or its next review is 21 days or more away (Section 4.5), asked for by the learner.
 Revision 4.16 (19 Dec 2026): the app is at version 1.0.0, and versions follow a three-step rule (Section 7.4), chosen by the learner.
@@ -183,7 +184,7 @@ A list the learner can add any card, Claude reply or problem word to, to take to
 - **Retention:** % correct over the last 30 days; cards due in the next 7 days.
 - **Cards:** learned / learning / new, per unit and for the verb deck.
 - **Problem words** count, with a link to the list.
-- **Time and streak:** minutes and days studied per week.
+- **Time and days studied:** minutes and days studied per week, with no streak, so a missed day never resets anything.
 - **Claude spending** (Section 5.3).
 
 ### 4.9 Teaching language
