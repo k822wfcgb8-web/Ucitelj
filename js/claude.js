@@ -9,8 +9,8 @@ var Claude = (function () {
   // million tokens: input, output, cache write and cache read.
   var MODELS = {
     haiku:  { id: 'claude-haiku-5-5',  name: 'Haiku 5.5',  inPerM: 0.10, outPerM: 0.50,  writePerM: 0.125, readPerM: 0.01 },
-    sonnet: { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5', inPerM: 2.00, outPerM: 10.00, writePerM: 2.50,  readPerM: 0.10 },
-    opus:   { id: 'claude-opus-5-5',   name: 'Opus 5.5',   inPerM: 4.00, outPerM: 20.00, writePerM: 5.00,  readPerM: 0.20 }
+    sonnet: { id: 'claude-sonnet-5-6', name: 'Sonnet 5.6', inPerM: 2.00, outPerM: 10.00, writePerM: 2.50,  readPerM: 0.10 },
+    opus:   { id: 'claude-opus-5-6',   name: 'Opus 5.6',   inPerM: 4.00, outPerM: 20.00, writePerM: 5.00,  readPerM: 0.20 }
   };
 
   // Which model each button uses, and how hard it thinks (effort: low, medium, high).
