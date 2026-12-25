@@ -97,6 +97,8 @@ var Library = (function () {
     if (!apCache) apCache = Store.get('approvals', {});
     return apCache;
   }
+  // Another tab changed the saved lists: read them afresh.
+  function forget() { apCache = null; okSet = null; studyCache = undefined; }
   function saveApprovals(all) {
     Store.set('approvals', all);
     apCache = all;
@@ -447,7 +449,7 @@ var Library = (function () {
   }
 
   return {
-    deviceId: deviceId, decks: decks, deckList: deckList,
+    forget: forget, deviceId: deviceId, decks: decks, deckList: deckList,
     editCard: editCard, edits: edits, onEvent: onEvent, addEvent: addEvent,
     approvals: approvals, isApproved: isApproved, pending: pending, pendingDecks: pendingDecks, held: held, approve: approve, changed: changed, flagged: flagged,
     study: study, setStudy: setStudy, travelOn: travelOn, setTravel: setTravel, lessons: lessons, compareLessons: compareLessons, unlocked: unlocked,

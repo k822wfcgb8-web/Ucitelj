@@ -40,6 +40,13 @@
         <div><span class="num c-learn" id="h-learning">0</span><span class="lbl">learning</span></div>
         <div><span class="num c-new" id="h-new">0</span><span class="lbl">new</span></div>
       </div>
+      <!-- Today's lesson (trial, lesson.js). Settings can hide it. -->
+      <div id="lesson-box" hidden>
+        <button type="button" id="lesson-start" class="primary big">▶ Start today’s lesson</button>
+        <p class="hint" id="lesson-plan"></p>
+        <button type="button" id="look-start" class="big" hidden></button>
+        <p class="hint" id="look-hint"></p>
+      </div>
       <button type="button" id="start" class="primary big">Start review</button>
       <p class="hint" id="h-status"></p>
       <p class="hint" id="h-where"></p>
@@ -93,9 +100,11 @@
         <button type="button" id="r-lookup" aria-label="Quick lookup">🔎</button>
         <button type="button" id="r-prof" aria-label="Ask the professor">🎓</button>
       </span>
-      <span class="counts"><span class="c-new"><b id="r-new">0</b> new</span> · <span class="c-learn"><b id="r-learning">0</b> learning</span> · <span class="c-review"><b id="r-reviews">0</b> review</span></span>
+      <span class="lesson-part" id="lesson-part" hidden><b id="lp-name"></b> <span id="lp-hr" lang="hr"></span> <span id="lp-left"></span></span>
+      <span class="counts" id="counts"><span class="c-new"><b id="r-new">0</b> new</span> · <span class="c-learn"><b id="r-learning">0</b> learning</span> · <span class="c-review"><b id="r-reviews">0</b> review</span></span>
     </div>
 
+    <div class="card flash-card" id="lesson-step" hidden></div>
     <div class="card flash-card" id="card">
       <p class="kind" id="kind"></p>
       <p class="from-lesson" id="from-lesson"></p>
@@ -140,6 +149,7 @@
           <p><span class="dlbl">You typed</span> <span id="diff-typed" class="dline" lang="hr"></span></p>
           <p><span class="dlbl" id="diff-want-lbl">Answer</span> <span id="diff-want" class="dline" lang="hr"></span></p>
         </div>
+        <p class="coach-note" id="coach-note"></p>
         <p class="answer" id="answer"></p>
         <p class="note also" id="also" lang="hr" hidden></p>
         <div class="row center">
@@ -317,6 +327,7 @@
     <div class="card">
       <h2 id="done-title">Done for now</h2>
       <p id="done-text"></p>
+      <div id="done-lesson"></div>
       <button type="button" id="done-home" class="primary big">Back to Today</button>
     </div>
   </section>
@@ -376,6 +387,12 @@
     </div>
 
     <div class="card">
+      <h2>Today’s lesson (trial)</h2>
+      <label class="check"><input id="s-lesson-on" type="checkbox"> Show the lesson on Today</label>
+      <p class="hint">A taught lesson with the same cards: a warm-up, recall, new words you meet before you are asked, words you mixed up, and a last check. Later the same day there is a short second look. It uses the same schedule and progress as the original review, so you can switch between them at any time and nothing is lost. Switched off, Today is exactly as it was. This device only.</p>
+    </div>
+
+    <div class="card">
       <h2>Travel phrases</h2>
       <label class="check"><input id="s-travel" type="checkbox"> Open all travel phrases now</label>
       <p class="hint">Travel cards (hotel, restaurant, shops, emergencies) normally open with the Tako Lako lesson where they fit. Switch this on before a trip to get them all now. They still come in as new cards at your daily pace. Applies to all your devices.</p>
@@ -410,6 +427,7 @@
       <p class="hint">iPhone and iPad: in Safari, tap Share, then Add to Home Screen. Mac: in Safari, choose File, then Add to Dock. Once opened, the app works without internet.</p>
       <p id="s-offline" class="status"></p>
       <p id="s-storage" class="status"></p>
+      <p id="s-space" class="status"></p>
     </div>
 
     <div class="card">
@@ -490,6 +508,7 @@
 <script src="js/library.js"></script>
 <script src="js/claude.js"></script>
 <script src="js/tutor.js"></script>
+<script src="js/lesson.js"></script>
 <script src="js/review.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/app.js"></script>

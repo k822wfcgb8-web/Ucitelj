@@ -287,3 +287,29 @@ svg.chart .mine-dot { fill: var(--accent); }
 @media print { .pv-say { display: none; } }
 .problem { border: 2px solid var(--bad); border-radius: 12px; background: var(--card); align-items: flex-start; }
 .problem p { margin: 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 1.4.0: Today's lesson (trial) */
+.lesson-part { font-size: 15px; color: var(--muted); text-align: right; }
+.lesson-part b { color: var(--text); }
+#lesson-box { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 4px; }
+.coach-note { white-space: pre-line; margin: 6px 0; }
+.coach-note:empty { display: none; }
+.meet-en { font-size: 21px; margin: 4px 0 8px; }
+.meet-ex { background: var(--bg); border-radius: 10px; padding: 8px 12px; margin: 12px auto; max-width: 460px; }
+.meet-ex p { margin: 2px 0; font-size: 19px; }
+.meet-ex .hint { font-size: 15px; }
+.meet-inf { margin: 12px 0 4px; color: var(--muted); }
+.meet-verb { margin: 0 auto; border-collapse: collapse; font-size: 19px; text-align: left; }
+.meet-verb td { padding: 4px 14px; border-bottom: 1px solid var(--line); }
+.meet-verb td:first-child { color: var(--muted); }
+.meet-verb .now td { font-weight: 700; color: var(--accent); }
+#lesson-step .step-input { font-size: 22px; text-align: center; margin-top: 12px; }
+.build-en { font-size: 24px; }
+.build-line { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; min-height: 64px; border-bottom: 2px solid var(--line); padding: 6px 0; margin: 8px 0 14px; }
+.tile { font-size: 21px; min-height: 48px; padding: 8px 14px; background: var(--card); }
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.versus > div { background: var(--bg); border-radius: 12px; padding: 12px 8px; }
+.versus p { margin: 4px 0; }
+.vs-hr { font-size: 24px; font-weight: 600; overflow-wrap: anywhere; }
+.vs-pic { font-size: 44px; }
+.done-words { font-size: 19px; margin: 4px 0 12px; }

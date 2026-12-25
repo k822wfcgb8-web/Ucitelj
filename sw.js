@@ -21,6 +21,7 @@ var FILES = [
   'js/library.js',
   'js/claude.js',
   'js/tutor.js',
+  'js/lesson.js',
   'js/review.js',
   'js/progress.js',
   'js/app.js',

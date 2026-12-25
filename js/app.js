@@ -1,6 +1,7 @@
 // app.js: starts the app, switches screens, runs Today and Settings,
 // and sets up the offline copy (service worker).
-(function () {
+// It waits for the saved decks and answers to be read first (Store.ready).
+Store.ready().then(function (saved) {
   'use strict';
 
   function $(id) { return document.getElementById(id); }
@@ -46,6 +47,15 @@
     });
   }
   loadDecks();
+  if (saved.rebuild) Cards.rebuild();
+  // Answers from another open tab arrived.
+  Store.hooks.rebuild = function () { Cards.rebuild(); };
+  Store.hooks.outside = function () {
+    Library.forget();
+    if (!$('review').hidden) return;
+    loadDecks();
+    if (!$('home').hidden) renderHome();
+  };
 
   // Sync in the background; refresh the home screen if anything changed.
   function syncNow(opts) {
@@ -139,6 +149,7 @@
       (nn.left === 1 ? ' card' : ' cards') + ' left in that lesson).' +
       (upTo && String(upTo) !== String(nn.lesson) ? ' Earlier lessons finish first; lessons are open up to ' + upTo + '.' : '') : '';
 
+    Lesson.renderHome();
     renderDecks();
 
     // Claude and the teacher list
@@ -423,6 +434,16 @@
     Review.start(sessionDone);
   });
 
+  // Today's lesson and the second look (lesson.js, a trial beside the original review).
+  function startLesson(make) {
+    Speak.croatianVoices();
+    var q = make();
+    go('review');
+    Review.start(sessionDone, q);
+  }
+  $('lesson-start').addEventListener('click', function () { startLesson(Lesson.start); });
+  $('look-start').addEventListener('click', function () { startLesson(Lesson.startLook); });
+
   // Extra practice from a filter or the Problem words list (progress.js, spec 3.4 and 4.5).
   Progress.init({
     practice: function (q) {
@@ -443,10 +464,31 @@
     var text = s.count ? s.count + (s.count === 1 ? ' card' : ' cards') + ' in about ' + mins + ' min, ' +
       Math.round(100 * s.correct / s.count) + '% right.' : 'No cards reviewed.';
     if (nextAt) text += ' Cards you are learning come back in ' + FSRS.describeDelay(nextAt - Date.now()) + '.';
+    renderLessonDone(s);
+    if (s.lesson === 'look') { $('done-text').textContent = text + ' Nothing was saved, so your schedule is unchanged.'; go('done'); return; }
     if (s.dry) { $('done-text').textContent = text + ' Practice only: nothing was saved and your schedule is unchanged.'; go('done'); return; }
     $('done-text').textContent = text + (Sync.configured() ? ' Your progress is saved and is being synced.' : ' Your progress is saved on this device.');
     go('done');
     syncNow({ uploadOnly: true });
+  }
+  // After a lesson: the new words, and what to look at again.
+  function renderLessonDone(s) {
+    var box = $('done-lesson');
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!s.lesson || !s.count) return;
+    $('done-title').textContent = s.lesson === 'look' ? 'Second look done' : 'Lesson done. Bravo!';
+    Lesson.summary().forEach(function (x) {
+      var h = document.createElement('p');
+      h.className = 'label';
+      h.textContent = x[0];
+      box.appendChild(h);
+      if (!x[1].length) return;
+      var p = document.createElement('p');
+      p.className = 'done-words';
+      p.setAttribute('lang', 'hr');
+      p.textContent = x[1].join(' · ');
+      box.appendChild(p);
+    });
   }
   $('done-home').addEventListener('click', function () { go('home'); syncNow(); });
 
@@ -474,6 +516,7 @@
     $('s-auto').checked = !!s.autoplay;
     $('s-sample').checked = !!s.sample;
     $('s-aloud').checked = !!s.aloud;
+    $('s-lesson-on').checked = s.lesson !== false;
     $('s-typo').checked = s.typo !== false;
     $('s-travel').checked = Library.travelOn();
     $('s-aloud').disabled = !Listen.available();
@@ -523,6 +566,10 @@
     var sw = 'serviceWorker' in navigator && navigator.serviceWorker.controller;
     $('s-offline').textContent = sw ? 'Offline copy: ready.' : 'Offline copy: not ready yet. Open the app once more while online.';
     $('s-offline').className = 'status ' + (sw ? 'pass' : 'warn');
+    $('s-space').textContent = Store.inDatabase() ?
+      'Space: decks and answers use ' + mb(Store.usedBig()) + ' in the roomy storage. The small storage holds ' + mb(Store.used()) + ' of about 5 MB.' :
+      'Space: everything is in the small storage, ' + mb(Store.used()) + ' of about 5 MB. The app tries to move it each time it opens.';
+    $('s-space').className = 'status ' + (Store.inDatabase() ? 'pass' : 'warn');
     if (navigator.storage && navigator.storage.persisted) {
       navigator.storage.persisted().then(function (p) {
         $('s-storage').textContent = p ? 'Saved data: kept (Safari will not clear it).' : 'Saved data: normal (installing the app keeps it safest).';
@@ -530,6 +577,7 @@
     }
   }
 
+  function mb(bytes) { return (bytes / 1048576).toFixed(1) + ' MB'; }
   function renderSyncStatus() {
     var ss = Library.status();
     var el = $('s-sync-msg');
@@ -610,6 +658,7 @@
   });
   $('s-travel').addEventListener('change', function () { Library.setTravel($('s-travel').checked); });
   $('s-typo').addEventListener('change', function () { Cards.saveSetting('typo', $('s-typo').checked); });
+  $('s-lesson-on').addEventListener('change', function () { Cards.saveSetting('lesson', $('s-lesson-on').checked); });
   $('s-aloud').addEventListener('change', function () { Cards.saveSetting('aloud', $('s-aloud').checked); });
   $('s-auto').addEventListener('change', function () { Cards.saveSetting('autoplay', $('s-auto').checked); });
   $('s-voice-test').addEventListener('click', function () {
@@ -692,4 +741,4 @@
   syncNow();
   // During a long review, send answers every five minutes (spec 6.1).
   setInterval(function () { if (!$('review').hidden) syncNow({ uploadOnly: true }); }, 5 * 60 * 1000);
-})();
+}, function () { /* the message is already on screen */ });

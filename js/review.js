@@ -17,6 +17,7 @@ var Review = (function () {
   var lastId = null;
   var onFinish = null;
   var session = { count: 0, correct: 0 };
+  var dry = false;        // this answer is practice only and is not saved
 
   var KIND = {
     recognition: 'What does it mean?',
@@ -62,7 +63,10 @@ var Review = (function () {
   function start(done, q) {
     onFinish = done;
     queue = q || Cards.buildQueue(Date.now());
-    session = { count: 0, correct: 0, started: Date.now(), practice: !!queue.practice, dry: !!queue.dry };
+    session = { count: 0, correct: 0, started: Date.now(), practice: !!queue.practice, dry: !!queue.dry, lesson: queue.coach ? queue.coach.kind() : '' };
+    show($('counts'), !queue.coach);
+    show($('lesson-part'), !!queue.coach);
+    lessonStep(null);
     again = {};
     lastId = null;
     nextCard();
@@ -78,6 +82,13 @@ var Review = (function () {
   $('end').addEventListener('click', function () { finish(null); });
 
   function updateCounts() {
+    if (queue.coach) {
+      var p = queue.coach.progress();
+      $('lp-name').textContent = p.part;
+      $('lp-hr').textContent = p.hr;
+      $('lp-left').textContent = p.left ? p.left + ' to go' : '';
+      return;
+    }
     var c = Cards.counts(queue);
     $('r-new').textContent = c.fresh;
     $('r-learning').textContent = c.learning;
@@ -86,13 +97,33 @@ var Review = (function () {
 
   // ---------- show a card ----------
   function nextCard() {
-    var n = Cards.next(queue, Date.now(), lastId);
+    // A lesson (lesson.js) decides for itself what comes next, and can put a teaching step in between.
+    var n = queue.coach ? queue.coach.next(lastId) : Cards.next(queue, Date.now(), lastId);
     updateCounts();
     if (n.done) { finish(n.nextAt); return; }
+    lessonStep(n.step || null);
+    if (n.step) return;
+    dry = !!(queue.dry || n.dry);
     current = n.card;
     result = null;
     started = Date.now();
     render(current);
+  }
+
+  // Show a lesson's teaching step in place of the card, or (null) the card again.
+  function lessonStep(step) {
+    var box = $('lesson-step');
+    show(box, !!step);
+    show($('card'), !step);
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!step) return;
+    current = null;
+    result = null;
+    show($('rates'), false);
+    $('rate-hint').textContent = '';
+    window.scrollTo(0, 0);
+    var used = false;
+    step(box, function () { if (used) return; used = true; Speak.stop(); nextCard(); });
   }
 
   function render(c) {
@@ -111,6 +142,7 @@ var Review = (function () {
     $('prompt').removeAttribute('lang');
     $('prompt-hint').textContent = '';
     $('note').textContent = '';
+    $('coach-note').textContent = '';
     show($('also'), false);
     $('answer').textContent = '';
     spoken = c.speak || '';
@@ -443,6 +475,7 @@ var Review = (function () {
     $('answer').setAttribute('lang', 'hr');
     $('note').textContent = current.type === 'verb' ? '' : (current.note || '');
     showAlsoRight();
+    if (queue.coach) $('coach-note').textContent = queue.coach.comment(current, result);
     spoken = current.speak || current.back;
     show($('hear2'), true); show($('slower2'), true);
     show($('result'), true);
@@ -542,17 +575,20 @@ var Review = (function () {
 
   // ---------- rating ----------
   var rateButtons = Array.prototype.slice.call(document.querySelectorAll('#rates .rate'));
+  var RATE = ['', 'Again', 'Hard', 'Good', 'Easy'];
   function showRates(pick, allowed, hint) {
     suggested = pick;
     var st = Cards.stateOf(current.id);
     var pv = FSRS.preview(st, Date.now(), Cards.aimFor(current, st));
+    if (queue.coach && dry) allowed = [pick];     // practice inside a lesson: nothing to choose
     rateButtons.forEach(function (b) {
       var g = Number(b.dataset.g);
       b.hidden = allowed.indexOf(g) < 0;
       b.classList.toggle('picked', g === pick);
-      b.querySelector('small').textContent = queue.dry ? '' : FSRS.describeDelay(pv[g].due - Date.now());
+      b.querySelector('b').textContent = queue.coach && dry ? 'Next' : RATE[g];
+      b.querySelector('small').textContent = dry ? '' : FSRS.describeDelay(pv[g].due - Date.now());
     });
-    $('rate-hint').textContent = queue.dry
+    $('rate-hint').textContent = queue.coach && dry ? 'Extra practice: not saved, your schedule stays the same.' : queue.dry
       ? 'Practice only: nothing is saved and your schedule does not change.' + (pick === FSRS.AGAIN ? ' A miss comes round once more at the end.' : '')
       : hint || '';
     show($('rates'), true);
@@ -568,7 +604,11 @@ var Review = (function () {
     if (!current || !result) return;
     var info = result;
     info.ms = Date.now() - started;
-    if (queue.dry) {
+    if (queue.coach) {
+      var c = current, after = null;
+      if (!dry) { info.mode = 'lesson'; after = Cards.answer(queue, c, g, info, Date.now()); }
+      queue.coach.rated(c, g, info, after, dry);
+    } else if (queue.dry) {
       // Today's cards again (0.4.11): nothing is saved. A missed card comes round once more.
       var id = current.id;
       queue.reviews = queue.reviews.filter(function (x) { return x.id !== id; });
