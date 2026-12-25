@@ -314,3 +314,7 @@ svg.chart .mine-dot { fill: var(--accent); }
 .vs-hr { font-size: 24px; font-weight: 600; overflow-wrap: anywhere; }
 .vs-pic { font-size: 44px; }
 .done-words { font-size: 19px; margin: 4px 0 12px; }
+
+/* 1.7.0: New sentence highlighted on a card that goes back and forth */
+.claude-row button.nudge { background: rgba(224, 168, 0, 0.28); border: 2px solid var(--warn); font-weight: 600; }
+.nudge-why { flex-basis: 100%; margin: 0; color: var(--warn); font-size: 15px; }

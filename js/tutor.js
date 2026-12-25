@@ -513,18 +513,23 @@ var Tutor = (function () {
   }
 
   // The row of buttons under an answered card (review.js calls this).
-  // info: { correct, how, given }, api: { accept() } lets Was I right? allow a better rating.
+  // info: { correct, how, given }, api: { accept() } lets Was I right? allow a better rating;
+  // api.dry: practice that is not saved.
   function afterAnswer(c, info, api) {
     var row = $('claude-row');
     clear(row);
-    var ready = Claude.ready();
+    var ready = Claude.ready(), hint = '';
     if (ready) {
       // After "I don't know" the first button teaches the word (rev 4.9).
       if (info.miss === 'unknown' && c.type !== 'soundpair') row.appendChild(button('💡 Teach me this', function () { explain(c, '', 'unknown'); }, 'primary'));
       else if (!info.correct && c.type !== 'soundpair') row.appendChild(button('💡 Explain', function () { explain(c, info.given, info.miss); }));
       if (!info.correct && info.how === 'typed' && info.given) row.appendChild(button('🤔 Was I right?', function () { wasRight(c, info.given, api.accept); }));
       if (c.type !== 'soundpair') {
-        row.appendChild(button('✍️ New sentence', function () { newSentence(c); }));
+        // Highlighted when the card keeps going back and forth (1.7.0, the rule is in progress.js).
+        var shaky = Progress.backAndForth(c, api.dry ? undefined : !!info.correct);
+        row.appendChild(button('✍️ New sentence', function () { newSentence(c); }, shaky ? 'nudge' : ''));
+        if (shaky) hint = shaky === 'slipped' ? 'You had this one, then it slipped. A new sentence can help it stick.' :
+          'This one goes back and forth. A new sentence can help it stick.';
         row.appendChild(button('📝 Check my sentence', function () { checkSentence(c); }));
       }
       row.appendChild(button('🎓 Ask about this', function () { professor(c); }));
@@ -533,6 +538,12 @@ var Tutor = (function () {
     if (n) row.appendChild(button('📒 My notes (' + n + ')', function () { showNotes(c); }));
     row.appendChild(button('❓ Ask my teacher', function (ev) { askTeacher(c, ev.target); }, 'quiet'));
     row.appendChild(button('⚑ This looks wrong', function (ev) { flagCard(c, ev.target); }, 'quiet'));
+    if (hint) {
+      var p = document.createElement('p');
+      p.className = 'nudge-why';
+      p.textContent = hint;
+      row.insertBefore(p, row.firstChild);
+    }
     show(row, true);
   }
 

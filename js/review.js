@@ -503,6 +503,7 @@ var Review = (function () {
   function claudeButtons() {
     var c = current;
     Tutor.afterAnswer(c, result, {
+      dry: dry,
       // "Was I right?" said yes: count the answer as right and allow Hard, Good or Easy.
       accept: function () {
         if (current !== c || !result) return;

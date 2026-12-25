@@ -188,6 +188,29 @@ var Progress = (function () {
     if ((run || 0) >= CLEAR_STREAK) return true;
     return x.state === 'review' && x.last > 0 && (x.due - x.last) >= CLEAR_DAYS * FSRS.DAY;
   }
+  // Back and forth (1.7.0): the card was going well and then slipped. A slip is a miss after a run of
+  // right answers spread over several days (same-day repeats count as one day). One slip after 3 days
+  // or more is enough, or two slips after 2 days or more. It ends like Problem words: right 3 times
+  // in a row since the last miss, or next review 21 days or more away. This answer is not in the log
+  // until it is rated, so correct brings it in (leave it out for practice that is not saved).
+  // Returns '' or 'slipped' (this answer is the miss) or 'shaky'.
+  var SLIP_ONE = 3, SLIP_TWICE = 2;
+  function backAndForth(c, correct) {
+    var log = realLog().filter(function (r) { return r.card === c.id; }).sort(function (a, b) { return a.t - b.t; })
+      .map(function (r) { return { t: r.t, ok: r.rating > 1 }; });
+    if (correct !== undefined) log.push({ t: Date.now(), ok: !!correct });
+    var run = 0, days = {}, big = 0, small = 0;
+    log.forEach(function (r) {
+      if (r.ok) { run += 1; days[Cards.dayKey(r.t)] = true; return; }
+      var n = Object.keys(days).length;
+      if (n >= SLIP_ONE) big += 1;
+      if (n >= SLIP_TWICE) small += 1;
+      run = 0; days = {};
+    });
+    if (!big && small < 2) return '';
+    if (correct === false) return 'slipped';
+    return recovered(Cards.stateOf(c.id), run) ? '' : 'shaky';
+  }
   function isProblem(x, run) { return !!x && x.lapses >= LEECH && !recovered(x, run); }
   function problemCards() {
     var st = Cards.states(), sk = streaks();
@@ -495,6 +518,6 @@ var Progress = (function () {
 
   return {
     init: init, render: render, renderProblems: renderProblems, renderPractice: renderPractice,
-    renderPrintChoices: renderPrintChoices, problemCount: problemCount, TOTAL: TOTAL
+    renderPrintChoices: renderPrintChoices, problemCount: problemCount, backAndForth: backAndForth, TOTAL: TOTAL
   };
 })();
