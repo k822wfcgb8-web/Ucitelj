@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.20 (25 Dec 2026): New sentence is highlighted on a card that goes back and forth, right for days and then missed (Section 4.6), asked for by the learner.
 Revision 4.19 (25 Dec 2026): the Progress page shows days studied per week and no longer a streak (Section 4.8), agreed by the learner.
 Revision 4.18 (20 Dec 2026): Ask the professor is a conversation: the learner can ask follow-up questions and Claude sees the earlier ones, up to 10 per conversation; saving to notes keeps the whole conversation (Section 4.6), asked for by the learner.
 Revision 4.17 (19 Dec 2026): a card leaves Problem words and Getting close once it is right 3 times in a row since its last miss, or its next review is 21 days or more away (Section 4.5), asked for by the learner.
@@ -170,6 +171,8 @@ Every Claude feature starts from a button the learner presses. Each one is told 
 | **Help with problem words** | Problem words list | writes a short story or memory hook using those words, at the learner's level | Sonnet |
 | **Ask the professor** | anywhere | answers a free question about grammar, a word or a handout, then takes **follow-up questions** in the same conversation (up to 10; **New question** starts again; revision 4.18). **Think harder** sends a question to Opus. The conversation can be saved to notes linked to the card | Sonnet / Opus |
 | **Quick lookup** | anywhere | English ↔ Croatian lookup with gender and case notes; **Hear it** / Slower for the Croatian word (device voice, revision 4.10); **Add to my cards** | Haiku |
+
+**New sentence is highlighted** (revision 4.20), with a short line saying why, on a card that goes back and forth: missed after being right on 3 or more different days in a row, or twice missed after being right on 2 or more days in a row. Several right answers on one day count as one day. The highlight ends as Problem words does (Section 4.5): right 3 times in a row since the last miss, or next review 21 days or more away. It changes nothing in the schedule, and Claude is asked only when the button is pressed.
 
 Rules for Claude's output:
 - **Standard Croatian only:** ijekavian, Croatian vocabulary, correct diacritics. Claude is told to say when it is unsure; unsure answers carry a visible "Unsure — ask your teacher" note and go to Questions for my teacher.
