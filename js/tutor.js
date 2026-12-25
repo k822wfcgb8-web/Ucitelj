@@ -125,12 +125,14 @@ var Tutor = (function () {
       harder: $('t-harder-row'), go: $('t-go'), status: $('t-status'), reply: $('t-reply'), unsure: $('t-unsure'),
       cost: $('t-cost'), acts: $('t-acts'), add: $('t-add'), addHr: $('t-add-hr'), addEn: $('t-add-en'), extra: $('t-extra') };
   }
+  var reusedAt = 0;   // when an open panel was last started again (Another sentence)
   function isOpen() { return !$('tutor').hidden; }
 
   function open(cfg) {
     var e = els();
     P = cfg;
     P.busy = false;
+    reusedAt = isOpen() ? Date.now() : 0;
     e.title.textContent = cfg.title;
     e.about.textContent = cfg.about || '';
     show(e.about, !!cfg.about);
@@ -165,8 +167,11 @@ var Tutor = (function () {
   }
   $('t-close').addEventListener('click', close);
   // 0.4.13: a second Close at the bottom, so a long answer does not need scrolling back up.
-  $('t-close2').addEventListener('click', close);
-  $('tutor').addEventListener('click', function (ev) { if (ev.target === $('tutor')) close(); });
+  // 1.5.0: Another sentence makes the panel shorter, so the second click of a double click could land here.
+  $('t-close2').addEventListener('click', function () { if (Date.now() - reusedAt > 500) close(); });
+  // A click outside closes a panel that is only for reading. 1.5.0: a panel with a writing box stays
+  // open, so a stray click (or selecting text past the edge of the box) never loses what was written.
+  $('tutor').addEventListener('click', function (ev) { if (ev.target === $('tutor') && P && !P.input) close(); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && isOpen()) close(); });
 
   $('t-go').addEventListener('click', function () { if (P && P.onGo && !P.busy) P.onGo($('t-input').value.trim()); });
@@ -314,32 +319,44 @@ var Tutor = (function () {
   }
 
   // New sentence: Claude writes an English sentence with the word; the learner translates; Claude marks it.
-  function newSentence(c) {
+  // Another sentence is there before and after marking (1.5.0). used: the sentences already given for this card.
+  function newSentence(c, used) {
     var task = null;
+    used = used || [];
+    function another() {
+      clear($('t-extra'));
+      $('t-extra').appendChild(button('Another sentence', function () { newSentence(c, used); }));
+    }
     open({ title: 'New sentence', about: 'With: ' + cardWord(c), card: c, input: true, croatianInput: true,
       placeholder: 'Type it in Croatian', goLabel: 'Check my translation', auto: function () {
         show($('t-ask'), false);
         call('sentence', describeCard(c) + '\n\nWrite ONE short new sentence (at most 8 words) that uses ' + cardWord(c) +
-          ' and otherwise only words from the learner\'s list. Reply in exactly two lines:\nEN: the sentence in English\nHR: the same sentence in correct Croatian',
+          ' and otherwise only words from the learner\'s list. ' +
+          (used.length ? 'Make it clearly different from these, which the learner has just had: "' + used.slice(-5).join('" "') + '". ' : '') +
+          'Reply in exactly two lines:\nEN: the sentence in English\nHR: the same sentence in correct Croatian',
           { noShow: true, noActs: true }).then(function (r) {
           if (!r.ok) return;
           var en = /EN:\s*(.+)/i.exec(r.shown), hr = /HR:\s*(.+)/i.exec(r.shown);
           task = { en: en ? en[1].trim() : r.shown, hr: hr ? hr[1].trim() : '' };
-          $('t-reply').textContent = 'Say this in Croatian:\n\n' + task.en;
+          $('t-reply').textContent = 'Write this in Croatian:\n\n' + task.en;
+          used.push(task.en);
+          another();
           show($('t-ask'), true);
           $('t-input').focus();
         });
       }, onGo: function (typed) {
         if (!task || !typed) return;
         show($('t-ask'), false);
+        clear($('t-extra'));
         call('marktrans', 'The learner was asked to translate this English sentence into Croatian: "' + task.en + '"\n' +
           (task.hr ? 'A model answer is: "' + task.hr + '" (other correct versions are possible).\n' : '') +
           'The learner wrote: "' + typed + '"\n\nSay first whether it is correct standard Croatian with the same meaning. ' +
           'Diacritics count: point out any missing or wrong č ć š ž đ. Explain each mistake briefly and give the corrected sentence.',
           { question: 'Translate "' + task.en + '" (I wrote: ' + typed + ')' }).then(function (r) {
-          if (!r.ok) { show($('t-ask'), true); return; }
+          if (r.closed) return;
+          if (!r.ok) { $('t-reply').textContent = 'Write this in Croatian:\n\n' + task.en; show($('t-ask'), true); another(); return; }
           $('t-reply').textContent = 'You wrote: ' + typed + '\n\n' + r.shown;
-          $('t-extra').appendChild(button('Another sentence', function () { newSentence(c); }));
+          another();
         });
       } });
   }

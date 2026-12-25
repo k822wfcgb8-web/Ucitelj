@@ -108,17 +108,13 @@ var Progress = (function () {
       if (d < 7) s.due[d] += 1;
     });
 
-    // Time and streak, by study day (a day runs from 4 am).
+    // Time and days studied, by study day (a day runs from 4 am).
     var days = {};
     log.forEach(function (r) {
       var k = Cards.dayKey(r.t);
       days[k] = (days[k] || 0) + Math.min(r.ms || 0, MAX_CARD_MS);
     });
     s.days = days;
-    var streak = 0, t = now;
-    if (!days[Cards.dayKey(t)]) t -= FSRS.DAY;       // today not studied yet: count up to yesterday
-    while (days[Cards.dayKey(t)]) { streak += 1; t -= FSRS.DAY; }
-    s.streak = streak;
     s.weeks = [];
     for (var w = 0; w < 4; w++) {
       var mins = 0, n = 0;
@@ -272,11 +268,11 @@ var Progress = (function () {
       'No problem words yet (a card becomes one when it has been forgotten ' + LEECH + ' times after being learned).';
     if (nw) $('p-problems').textContent += ' ' + nw + (nw === 1 ? ' card is' : ' cards are') + ' getting close.';
 
-    // Time and streak
+    // Time and days studied. No day-in-a-row streak (1.5.0): a missed day should not wipe anything out.
     var wk = s.weeks.map(function (w, i) {
       return (i === 0 ? 'Last 7 days' : i === 1 ? 'The week before' : i + ' weeks before') + ': ' + w.mins + ' min on ' + w.days + (w.days === 1 ? ' day' : ' days');
     });
-    $('p-time').textContent = 'Streak: ' + s.streak + (s.streak === 1 ? ' day' : ' days') + ' in a row.\n' + wk.join('\n');
+    $('p-time').textContent = 'Days studied this week: ' + s.weeks[0].days + ' of the last 7.\n' + wk.join('\n');
 
     // Claude spending
     var sp = $('p-spend');

@@ -42,6 +42,8 @@ var Lesson = (function () {
     minutes: 25,         // reviews are taken until the lesson is about this long; the rest wait for the next one
     newCards: 10,        // new cards in one lesson (the daily limit in Settings still applies)
     newCardsBusy: 5,     // when more than two lessons of reviews are waiting
+    catchUpDays: 14,     // catch-up mode: only after a day without study in the last two weeks
+    catchUpLessons: 2,   // lessons a day while catching up; one a day only keeps the pile level
     warm: 12,            // quick meaning cards at the start
     group: 5,            // new cards taught at a time
     gap: 6,              // cards in between before a missed or new card comes back
@@ -141,13 +143,43 @@ var Lesson = (function () {
     return s * 2 + (isTyped(c) ? 20 : 15 + pace.production);
   }
 
+  // ---------- catching up after missed days (1.5.0) ----------
+  // On when a day was missed in the last two weeks and the reviews left over from before today
+  // would take more than one lesson. New cards then wait, and two lessons a day work through the pile.
+  // Worked out afresh each time from the answers and card states, so every device agrees.
+  function missedDay(now) {
+    var from = Cards.dayStart(now), first = 0, studied = {};
+    Store.get('reviews', []).forEach(function (r) {
+      if (r.deck === 'sample') return;
+      if (!first || r.t < first) first = r.t;
+      if (r.t < from && r.t >= from - (PLAN.catchUpDays + 1) * FSRS.DAY) studied[Cards.dayKey(r.t)] = true;
+    });
+    for (var d = 1; d <= PLAN.catchUpDays; d++) {
+      var t = from + 12 * HOUR - d * FSRS.DAY;       // the middle of that day, so clock changes do not matter
+      if (first && t > first && !studied[Cards.dayKey(t)]) return true;
+    }
+    return false;
+  }
+  function catchUp(now, due, pace, room) {
+    var st = Cards.states(), from = Cards.dayStart(now);
+    function sum(cards) { return cards.reduce(function (n, c) { return n + cost(c, pace, false); }, 0); }
+    var old = sum(due.filter(function (c) { return st[c.id].due < from; }));
+    if (old <= room || !missedDay(now)) return null;
+    // Today's share: the cards answered in lessons since the day began, in the same minutes the plan uses.
+    var seen = {};
+    Store.get('reviews', []).forEach(function (r) { if (r.t >= from && r.mode === 'lesson') seen[r.card] = true; });
+    var done = sum(Object.keys(seen).map(Cards.card).filter(Boolean));
+    return { lessons: Math.ceil(sum(due) / room), share: done >= (PLAN.catchUpLessons - 0.5) * room };
+  }
+
   // ---------- planning ----------
   function plan(now) {
     var q = Cards.buildQueue(now), pace = paces(), st = Cards.states();
     var due = q.learning.concat(q.reviews);
     var total = due.reduce(function (n, c) { return n + cost(c, pace, false); }, 0);
     var room = PLAN.minutes * 60;
-    var newN = Math.min(q.fresh.length, total > 2 * room ? PLAN.newCardsBusy : PLAN.newCards);
+    var behind = catchUp(now, due, pace, room);
+    var newN = behind ? 0 : Math.min(q.fresh.length, total > 2 * room ? PLAN.newCardsBusy : PLAN.newCards);
     var fresh = q.fresh.slice(0, newN);
     var used = fresh.reduce(function (n, c) { return n + cost(c, pace, true); }, PLAN.lastCheck * pace.production);
     // The most forgettable first: the lowest chance of remembering right now.
@@ -165,7 +197,7 @@ var Lesson = (function () {
       if (used + k <= room || take.length < PLAN.warm + 10) { take.push(c); used += k; } else later += 1;
     });
     return {
-      queue: q, fresh: fresh, later: later, moreNew: q.fresh.length - fresh.length,
+      queue: q, fresh: fresh, later: later, behind: behind, moreNew: q.fresh.length - fresh.length,
       warm: shuffle(take.filter(function (c) { return !isTyped(c); })),
       recall: shuffle(take.filter(isTyped)),
       minutes: Math.max(1, Math.round(used / 60))
@@ -650,6 +682,11 @@ var Lesson = (function () {
     if (p.fresh.length) bits.push(p.fresh.length + ' new, taught first');
     var text = any ? 'About ' + p.minutes + ' min: ' + bits.join(', ') + '.' : 'No lesson waiting right now.';
     if (p.later) text += ' ' + plural(p.later, 'more review is', 'more reviews are') + ' due, kept for later lessons.';
+    if (p.behind) {
+      text += ' Catching up after missed days: lessons add no new cards until the pile, now about ' + plural(p.behind.lessons, 'lesson', 'lessons') +
+        ', is down to about one. ' + (p.behind.share ? 'You have done today’s share. The rest can wait until tomorrow.' :
+          'Two lessons a day are enough; the rest can wait.');
+    }
     $('lesson-plan').textContent = text;
     var l = lookList(now), n = l.cards.length;
     $('look-start').hidden = !n;
