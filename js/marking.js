@@ -137,8 +137,9 @@ var Marking = (function () {
   // The proofreading nudge (0.4.10 as "Is this a typo?", 1.8.0 "Look again"; a Settings switch). Says whether a wrong typed answer looks like
   // a slip of the fingers rather than not knowing: 'keyboard' when it matches once US and Croatian
   // keyboard letters are swapped (y/z, and [ ] ; ' \\ where š đ č ć ž sit), 'letter' when one letter
-  // is extra, missing, wrong or two neighbours are swapped (answers of 4 letters or more, and never
-  // for č ć š ž đ alone: those stay strict), or when a sentence has a few such slips. Otherwise ''. Never uses Claude.
+  // is extra, missing, wrong or two neighbours are swapped (answers of 4 letters or more), when a
+  // sentence has a few such slips, or (1.8.1) when č ć š ž đ are missing or wrong, alone or beside such
+  // a slip. Marking itself stays strict: not fixed on the second try is wrong. Otherwise ''. Never uses Claude.
   var KEYS = { '[': 'š', '{': 'Š', ']': 'đ', '}': 'Đ', ';': 'č', ':': 'Č', "'": 'ć', '"': 'Ć', '\\': 'ž', '|': 'Ž' };
   function typoKind(raw, answers) {
     var list = (answers || []).filter(function (x) { return x; });
@@ -150,16 +151,18 @@ var Marking = (function () {
       var a = normalize(ans);
       if (kind || !a || a === t) return;
       if (a.replace(/y/g, 'z') === swapped) { kind = 'keyboard'; return; }
-      if (plain(a) === plain(t)) return;
-      var n = Array.from(a).length, dd = diff(t, a);
-      // 4+ letters: one slip. 12+ letters (sentences): up to two slips.
-      if (n >= 4 && (dd.distance === 1 || neighbours(t, a))) kind = 'letter';
-      else if (n >= 12 && dd.distance === 2) kind = 'letter';
-      else if (sentenceSlips(t, a)) kind = 'letter';
-      // 2-3 letters: only a key right next to the right one (small phone keyboards).
-      else if (n >= 2 && dd.distance === 1 && dd.ops.some(function (o) { return o.op === 'sub' && nextKey(o.typed, o.want); })) kind = 'letter';
+      if (plain(a) === plain(t) || slip(t, a) || slip(plain(t), plain(a))) kind = 'letter';
     });
     return kind;
+  }
+  function slip(t, a) {
+    var n = Array.from(a).length, dd = diff(t, a);
+    // 4+ letters: one slip. 12+ letters (sentences): up to two slips.
+    if (n >= 4 && (dd.distance === 1 || neighbours(t, a))) return true;
+    if (n >= 12 && dd.distance === 2) return true;
+    if (sentenceSlips(t, a)) return true;
+    // 2-3 letters: only a key right next to the right one (small phone keyboards).
+    return n >= 2 && dd.distance === 1 && dd.ops.some(function (o) { return o.op === 'sub' && nextKey(o.typed, o.want); });
   }
   // A sentence (3 words or more) with every word in its place and one small slip in up to three of
   // them, but in no more than half (1.8.0). A missing, extra or different word is a real mistake.
