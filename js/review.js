@@ -376,11 +376,10 @@ var Review = (function () {
 
     var v = $('verdict');
     v.className = 'verdict ' + (m.correct ? 'pass' : 'fail');
-    if (m.correct) v.textContent = '✓ Correct';
-    else if (!m.typed) v.textContent = '✗ No answer';
-    else if (m.diacriticsOnly) v.textContent = '✗ Almost: check the marked letters (č ć š ž đ count)';
-    else if (m.nearMiss) v.textContent = '✗ Close, but not quite';
-    else v.textContent = '✗ Not quite';
+    Marking.showResult(v, m.typed ? Marking.closeness(m) : 'half',
+      m.correct ? '✓ Correct' : !m.typed ? '✗ No answer' :
+      m.diacriticsOnly ? '✗ Almost: check the marked letters (č ć š ž đ count)' :
+      m.nearMiss ? '✗ Close, but not quite' : '✗ Not quite');
 
     // 0.4.12: the letter-by-letter lines compare with the nearest right answer, which may be one of
     // the card's other right answers; then the label says so, so it never seems to clash with the main answer.
@@ -443,7 +442,7 @@ var Review = (function () {
     $('say-live').textContent = 'You said: ' + best.text + (texts.length > 1 && !m.correct ? '  (also heard: ' + texts.filter(function (x) { return x !== best.text; }).join(' / ') + ')' : '');
     var v = $('verdict');
     v.className = 'verdict ' + (m.correct ? 'pass' : 'fail');
-    v.textContent = m.correct ? '✓ Correct (spoken)' : m.nearMiss ? '✗ Close, but not quite' : '✗ Not quite';
+    Marking.showResult(v, Marking.closeness(m), m.correct ? '✓ Correct (spoken)' : m.nearMiss ? '✗ Close, but not quite' : '✗ Not quite');
     showTypedAnswer();
     if (m.correct) showRates(FSRS.GOOD, [2, 3, 4], 'Spoken answers are marked by the words heard, not the accent.');
     else if (m.nearMiss) showRates(FSRS.AGAIN, [1, 2, 3], 'Dictation can mishear. If you said it right, you may choose Hard or Good.');
@@ -464,7 +463,7 @@ var Review = (function () {
     show($('giveup'), false);
     var v = $('verdict');
     v.className = 'verdict fail';
-    v.textContent = miss === 'forgot' ? 'It slipped away. Here it is:' : 'New to you? Here it is:';
+    Marking.showResult(v, 'half', miss === 'forgot' ? 'It slipped away. Here it is:' : 'New to you? Here it is:');
     showTypedAnswer();
     showRates(FSRS.AGAIN, [1], miss === 'forgot' ? 'It comes back soon.' : 'It comes back soon. Explain can teach it to you.');
     claudeButtons();
@@ -509,7 +508,7 @@ var Review = (function () {
         if (current !== c || !result) return;
         result.correct = true;
         result.claude = 'accepted';
-        $('verdict').textContent = '✓ Accepted: Claude says your answer is also right';
+        Marking.showResult($('verdict'), 'right', '✓ Accepted: Claude says your answer is also right');
         $('verdict').className = 'verdict pass';
         showRates(FSRS.GOOD, [2, 3, 4], '');
         claudeButtons();   // Explain and Was I right? are no longer needed
@@ -531,11 +530,11 @@ var Review = (function () {
     var v = $('verdict');
     v.className = 'verdict ' + (ok ? 'pass' : 'fail');
     if (current.type === 'soundpair') {
-      v.textContent = ok ? '✓ Correct' : '✗ It was the other one';
+      Marking.showResult(v, ok ? 'right' : 'off', ok ? '✓ Correct' : '✗ It was the other one');
       $('answer').textContent = 'You heard: ' + current._right;
       $('answer').setAttribute('lang', 'hr');
     } else {
-      v.textContent = ok ? '✓ Correct' : (o ? '✗ Not that one' : miss === 'forgot' ? 'It slipped away. Here it is:' : 'Here it is');
+      Marking.showResult(v, ok ? 'right' : o ? 'off' : 'half', ok ? '✓ Correct' : (o ? '✗ Not that one' : miss === 'forgot' ? 'It slipped away. Here it is:' : 'Here it is'));
       if (current.pic) $('pic').textContent = current.pic;
       $('answer').textContent = current.front + ' = ' + current.back;
       $('answer').removeAttribute('lang');

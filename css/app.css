@@ -151,6 +151,7 @@ button.speak { min-width: 110px; }
 .pick.right { border-color: var(--ok); color: var(--ok); border-width: 2px; opacity: 1; }
 .pick.wrong { border-color: var(--bad); color: var(--bad); border-width: 2px; opacity: 1; }
 .verdict { font-size: 19px; font-weight: 600; margin: 14px 0 6px; }
+.face { font-size: 34px; line-height: 1; margin-right: 10px; vertical-align: -6px; }
 .answer { font-size: 26px; font-weight: 600; margin: 8px 0; overflow-wrap: anywhere; }
 .note { color: var(--muted); margin: 6px 0 0; white-space: pre-line; }
 .diff { display: inline-block; text-align: left; background: var(--bg); border-radius: 10px; padding: 6px 12px; margin: 6px 0; }

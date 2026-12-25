@@ -551,7 +551,7 @@ var Lesson = (function () {
     box.appendChild(msg);
     var foot = el('div', '');
     box.appendChild(foot);
-    var tries = 0, over = false;
+    var tries = 0, over = false, face = 'half';   // face: how close the last try was (Show me counts as half)
     var buttons = t.all.map(function (w) {
       var b = button(w, 'tile', function () { if (over) return; chosen.push(b); draw(); });
       return b;
@@ -571,7 +571,9 @@ var Lesson = (function () {
     }
     function check() {
       var made = chosen.map(function (b) { return b.textContent; }).join(' ');
-      if (Marking.mark(made, answersOf(c)).correct) { finish(true); return; }
+      var m = Marking.mark(made, answersOf(c));
+      if (m.correct) { finish(true); return; }
+      face = Marking.closeness(m);
       tries += 1;
       if (tries >= 2) { finish(false); return; }
       var want = words(c.back), k = 0, got = words(made);
@@ -583,7 +585,7 @@ var Lesson = (function () {
       over = true;
       clear(foot); clear(pool); clear(line);
       msg.className = 'verdict ' + (ok ? 'pass' : '');
-      msg.textContent = ok ? '✓ Correct' : 'It goes like this:';
+      Marking.showResult(msg, ok ? (tries ? 'near' : 'right') : face, ok ? '✓ Correct' : 'It goes like this:');
       foot.appendChild(croatian('answer', c.back));
       foot.appendChild(speakers(c.speak || c.back));
       if (c.note) foot.appendChild(el('p', 'note', c.note));
@@ -630,7 +632,7 @@ var Lesson = (function () {
           row.children[right].classList.add('right');
           if (!ok) b.classList.add('wrong');
           msg.className = 'verdict ' + (ok ? 'pass' : 'fail');
-          msg.textContent = ok ? '✓ Correct' : '✗ That is: ' + ask(c);
+          Marking.showResult(msg, ok ? 'right' : 'off', ok ? '✓ Correct' : '✗ That is: ' + ask(c));
           if (!ok && asks.length < 6) asks.push(right);   // one more go at it
           say(pair[right].speak || pair[right].back);
           i += 1;

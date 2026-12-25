@@ -179,8 +179,38 @@ var Marking = (function () {
     return d.length === 2 && d[1] === d[0] + 1 && x[d[0]] === y[d[1]] && x[d[1]] === y[d[0]];
   }
 
+  // ---------- faces (1.6.0) ----------
+  // A face beside each result, by how close the answer was. It never changes the marking or the schedule.
+  var FACES = { right: '😀', near: '🙂', half: '😐', off: '🙁' };
+  // How close a marked answer was (m comes from mark()): 'right'; 'near' for a wrong č ć š ž đ or a
+  // letter or two; 'half' when at least half the letters or half the words are right; otherwise 'off'.
+  function closeness(m) {
+    if (m.correct) return 'right';
+    if (!m.typed || !m.target) return 'off';
+    if (m.diacriticsOnly) return 'near';
+    var longest = Math.max(Array.from(m.typed).length, Array.from(m.target).length);
+    var alike = 1 - charDiff(m.typed, m.target).distance / longest;
+    if (m.nearMiss && alike > 0.5) return 'near';
+    var have = m.typed.split(' '), want = m.target.split(' '), most = Math.max(have.length, want.length), same = 0;
+    want.forEach(function (w) { var i = have.indexOf(w); if (i >= 0) { same += 1; have.splice(i, 1); } });
+    return alike >= 0.5 || (want.length > 1 && same / most >= 0.5) ? 'half' : 'off';
+  }
+  // Write a result with its face in front. Screen readers skip the face, since the words say the same.
+  function showResult(el, level, text) {
+    el.textContent = '';
+    if (FACES[level]) {
+      var f = document.createElement('span');
+      f.className = 'face';
+      f.setAttribute('aria-hidden', 'true');
+      f.textContent = FACES[level];
+      el.appendChild(f);
+    }
+    el.appendChild(document.createTextNode(text));
+  }
+
   function isDiacritic(ch) { return /[čćšžđ]/.test(ch || ''); }
 
-  return { normalize: normalize, plain: plain, diff: diff, charDiff: charDiff, mark: mark, isDiacritic: isDiacritic, typoKind: typoKind };
+  return { normalize: normalize, plain: plain, diff: diff, charDiff: charDiff, mark: mark, isDiacritic: isDiacritic, typoKind: typoKind,
+    FACES: FACES, closeness: closeness, showResult: showResult };
 })();
 if (typeof module !== 'undefined') module.exports = Marking;

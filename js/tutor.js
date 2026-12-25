@@ -208,6 +208,20 @@ var Tutor = (function () {
     return String(text || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').replace(/^\s*\*\s+/gm, '- ').trim();
   }
 
+  // A face for a checked sentence (1.6.0): Claude ends its reply with a MARK line, which is taken off
+  // and shown as a face and a few words. No MARK line, or an unsure Claude: no face.
+  var MARK_ASK = ' End your reply with exactly one last line, one of: MARK: RIGHT (nothing to correct), MARK: NEARLY (one or two small slips), ' +
+    'MARK: PARTLY (several mistakes, but much of it is right) or MARK: WRONG (mostly wrong, or it means something else).';
+  var MARKS = {
+    RIGHT: ['right', 'Correct', 'pass'], NEARLY: ['near', 'Nearly right', ''],
+    PARTLY: ['half', 'Partly right', ''], WRONG: ['off', 'Not right yet', 'fail']
+  };
+  function showMark(word) {
+    var k = MARKS[word];
+    $('t-status').className = 'verdict ' + k[2];
+    Marking.showResult($('t-status'), k[0], k[1]);
+  }
+
   // Ask Claude for one task and show the answer. Resolves with the result (text without any UNSURE line).
   function call(task, userText, opts) {
     opts = opts || {};
@@ -233,6 +247,11 @@ var Tutor = (function () {
       var unsure = '';
       var m = /^\s*UNSURE:\s*(.*)\n?/i.exec(text);
       if (m) { unsure = m[1].trim(); text = text.slice(m[0].length).trim(); }
+      var mk = opts.marked ? /^[ \t]*MARK:[ \t]*(RIGHT|NEARLY|PARTLY|WRONG)\b.*$/im.exec(text) : null;
+      if (mk) {
+        text = text.replace(mk[0], '').trim();
+        if (!unsure) showMark(mk[1].toUpperCase());
+      }
       r.shown = text;
       r.unsure = unsure;
       if (!opts.noShow) e.reply.textContent = text;
@@ -351,8 +370,8 @@ var Tutor = (function () {
         call('marktrans', 'The learner was asked to translate this English sentence into Croatian: "' + task.en + '"\n' +
           (task.hr ? 'A model answer is: "' + task.hr + '" (other correct versions are possible).\n' : '') +
           'The learner wrote: "' + typed + '"\n\nSay first whether it is correct standard Croatian with the same meaning. ' +
-          'Diacritics count: point out any missing or wrong č ć š ž đ. Explain each mistake briefly and give the corrected sentence.',
-          { question: 'Translate "' + task.en + '" (I wrote: ' + typed + ')' }).then(function (r) {
+          'Diacritics count: point out any missing or wrong č ć š ž đ. Explain each mistake briefly and give the corrected sentence.' + MARK_ASK,
+          { marked: true, question: 'Translate "' + task.en + '" (I wrote: ' + typed + ')' }).then(function (r) {
           if (r.closed) return;
           if (!r.ok) { $('t-reply').textContent = 'Write this in Croatian:\n\n' + task.en; show($('t-ask'), true); another(); return; }
           $('t-reply').textContent = 'You wrote: ' + typed + '\n\n' + r.shown;
@@ -367,7 +386,7 @@ var Tutor = (function () {
         if (!typed) return;
         call('check', describeCard(c) + '\n\nThe learner wrote their own sentence using ' + cardWord(c) + ': "' + typed + '"\n\n' +
           'Correct it gently. First say whether it is right. If not, give the corrected sentence, then explain each change briefly. ' +
-          'Diacritics count. Then say in English what the sentence means.', { question: 'Is this right: "' + typed + '"?' }).then(function (r) {
+          'Diacritics count. Then say in English what the sentence means.' + MARK_ASK, { marked: true, question: 'Is this right: "' + typed + '"?' }).then(function (r) {
           if (r.ok) $('t-reply').textContent = 'You wrote: ' + typed + '\n\n' + r.shown;
         });
       } });
