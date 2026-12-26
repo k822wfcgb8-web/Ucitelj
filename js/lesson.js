@@ -684,7 +684,7 @@ var Lesson = (function () {
     if (p.recall.length) bits.push(p.recall.length + ' to recall');
     if (p.fresh.length) bits.push(p.fresh.length + ' new, taught first');
     var text = any ? 'About ' + p.minutes + ' min: ' + bits.join(', ') + '.' : 'No lesson waiting right now.';
-    if (p.later) text += ' ' + plural(p.later, 'more review is', 'more reviews are') + ' due, kept for later lessons.';
+    if (p.later) text += ' ' + (p.later === 1 ? '1 more card is due. It’ll' : p.later + ' more cards are due. They’ll') + ' come up in a later lesson.';
     if (p.behind) {
       text += ' Catching up after missed days: lessons add no new cards until the pile, now about ' + plural(p.behind.lessons, 'lesson', 'lessons') +
         ', is down to about one. ' + (p.behind.share ? 'You have done today’s share. The rest can wait until tomorrow.' :
