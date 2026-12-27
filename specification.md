@@ -3,6 +3,7 @@
 Status: **Revision 4 approved by the learner (29 Nov 2026).** Next: Build Phase 0.
 Revision 2 (24 Nov 2026): single learner only; personal details removed for the public repo; A1 stages and the source-alignment check added.
 Revision 3 (24 Nov 2026): changes from the spec review (privacy safeguards, shared-site storage, sync without clashes, spend limit, units prepared on the Mac, revised build plan).
+Revision 4.21 (27 Dec 2026): Today's lesson is the daily review and replaces the plain review (Section 4.1), asked for by the learner.
 Revision 4.20 (25 Dec 2026): New sentence is highlighted on a card that goes back and forth, right for days and then missed (Section 4.6), asked for by the learner.
 Revision 4.19 (25 Dec 2026): the Progress page shows days studied per week and no longer a streak (Section 4.8), agreed by the learner.
 Revision 4.18 (20 Dec 2026): Ask the professor is a conversation: the learner can ask follow-up questions and Claude sees the earlier ones, up to 10 per conversation; saving to notes keeps the whole conversation (Section 4.6), asked for by the learner.
@@ -121,7 +122,7 @@ The 23 present-tense verb sheets and the *Pregled* summary become about 190 card
 ## 4. Features — Approved
 
 ### 4.1 Daily review
-- Opens on **today's reviews**, then new cards up to the daily limit (default 10, adjustable). The limit counts new cards only; reviews have no daily cap, and Settings says so (revision 4.11).
+- Opens on **Today's lesson** (revision 4.21), about 25 minutes: a warm-up, recall of due cards, new cards shown before they are asked, words that were mixed up, and a last check. New cards stop at the daily limit (default 10, adjustable). Reviews have no daily cap: what does not fit waits for the next lesson. After missed days, lessons add no new cards until the pile is down to about one lesson. A short second look opens three hours later and saves nothing.
 - **FSRS** schedules every card (default parameters; personal parameters fitted later once there are enough reviews, Section 8). Ratings: Again, Hard, Good, Easy.
 - A session can stop at any point; progress so far is kept.
 - Each card shows the **Tako Lako lesson** it comes from (and the CSOB week for class cards).

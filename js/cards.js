@@ -8,7 +8,7 @@ var Cards = (function () {
 
   var DAY_START_HOUR = 4;          // a study day runs from 4 am to 4 am
   var LEARN_AHEAD = 20 * 60 * 1000; // at the end, show learning cards up to 20 min early
-  var DEFAULTS = { newPerDay: 10, rate: 1, autoplay: true, sample: false, aloud: false, listSlow: false, typo: true, lesson: true };
+  var DEFAULTS = { newPerDay: 10, rate: 1, autoplay: true, sample: false, aloud: false, listSlow: false, typo: true };
 
   var decks = [];      // [{ deck, title, cards: [...] }]
   var byId = {};
@@ -283,7 +283,7 @@ var Cards = (function () {
     if (info.heard && info.heard.length) log[log.length - 1].heard = info.heard.slice(0, 5);
     // Marked after a "Look again" nudge (1.8.0), so it can be seen later how often it helps.
     if (info.looked) log[log.length - 1].looked = true;
-    // Answered inside a lesson (1.4.0), so lessons and original reviews can be compared later.
+    // Answered inside a lesson (1.4.0), not in extra practice or the plain review used before 2.0.0.
     if (info.mode) log[log.length - 1].mode = info.mode;
     Store.putAside(log[log.length - 1]);
     Store.set('reviews', log);

@@ -1,2 +1,2 @@
 // The app version. Raise it with every change and add a line to the README version history.
-var APP_VERSION = '1.8.2';
+var APP_VERSION = '2.0.0';

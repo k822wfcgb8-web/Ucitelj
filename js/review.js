@@ -59,10 +59,10 @@ var Review = (function () {
   });
 
   // ---------- start / stop ----------
-  // q: a ready-made queue (a practice session from a filter, progress.js); otherwise today's review.
+  // q: a ready-made queue: a lesson (lesson.js) or a practice session (progress.js).
   function start(done, q) {
     onFinish = done;
-    queue = q || Cards.buildQueue(Date.now());
+    queue = q;
     session = { count: 0, correct: 0, started: Date.now(), practice: !!queue.practice, dry: !!queue.dry, lesson: queue.coach ? queue.coach.kind() : '' };
     show($('counts'), !queue.coach);
     show($('lesson-part'), !!queue.coach);

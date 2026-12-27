@@ -1,6 +1,6 @@
-// lesson.js: "Today's lesson" (trial, 1.4.0). A taught lesson around the same cards.
-// The original review (Start review) is unchanged and shares the same schedule:
-// every scheduled answer here is saved by Cards.answer exactly as in a normal review.
+// lesson.js: "Today's lesson" (1.4.0), the way to study since 2.0.0, when the plain review was taken off.
+// Every scheduled answer here is saved by Cards.answer, so the schedule and the statistics carry on
+// from the answers given before.
 // Extra practice inside a lesson (writing, building sentences, telling two words apart,
 // the last check, the second look) is never saved, so it cannot disturb the schedule.
 //
@@ -670,11 +670,6 @@ var Lesson = (function () {
   function clock(t) { return new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function renderHome() {
-    var on = Cards.settings().lesson !== false;
-    $('lesson-box').hidden = !on;
-    $('start').classList.toggle('primary', !on);
-    $('start').textContent = on ? 'Original review' : 'Start review';
-    if (!on) return;
     var now = Date.now(), p = plan(now);
     var any = p.warm.length + p.recall.length + p.fresh.length > 0;
     $('lesson-start').disabled = !any;

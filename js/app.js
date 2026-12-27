@@ -122,8 +122,7 @@ Store.ready().then(function (saved) {
     $('h-learning').textContent = c.learning;
     $('h-new').textContent = c.fresh;
     var any = c.reviews + c.fresh + dueLearning > 0;
-    $('start').disabled = !any;
-    // When today's cards are done, offer more new cards instead of a greyed-out button alone.
+    // When today's cards are done, offer more new cards instead of a greyed-out lesson button alone.
     var left = Cards.availableNew(now);
     var waiting = Cards.notStarted() - left;   // other sides of words seen today
     $('more').hidden = any || left === 0;
@@ -427,15 +426,9 @@ Store.ready().then(function (saved) {
     if (more.length && apMode !== 'held') openApprove('pending'); else go('home');
   });
 
-  $('start').addEventListener('click', function () {
-    // Find the Croatian voice now, while we have a tap (iPhone and iPad need one before speaking).
-    Speak.croatianVoices();
-    go('review');
-    Review.start(sessionDone);
-  });
-
-  // Today's lesson and the second look (lesson.js, a trial beside the original review).
+  // Today's lesson and the second look (lesson.js).
   function startLesson(make) {
+    // Find the Croatian voice now, while we have a tap (iPhone and iPad need one before speaking).
     Speak.croatianVoices();
     var q = make();
     go('review');
@@ -516,7 +509,6 @@ Store.ready().then(function (saved) {
     $('s-auto').checked = !!s.autoplay;
     $('s-sample').checked = !!s.sample;
     $('s-aloud').checked = !!s.aloud;
-    $('s-lesson-on').checked = s.lesson !== false;
     $('s-typo').checked = s.typo !== false;
     $('s-travel').checked = Library.travelOn();
     $('s-aloud').disabled = !Listen.available();
@@ -658,7 +650,6 @@ Store.ready().then(function (saved) {
   });
   $('s-travel').addEventListener('change', function () { Library.setTravel($('s-travel').checked); });
   $('s-typo').addEventListener('change', function () { Cards.saveSetting('typo', $('s-typo').checked); });
-  $('s-lesson-on').addEventListener('change', function () { Cards.saveSetting('lesson', $('s-lesson-on').checked); });
   $('s-aloud').addEventListener('change', function () { Cards.saveSetting('aloud', $('s-aloud').checked); });
   $('s-auto').addEventListener('change', function () { Cards.saveSetting('autoplay', $('s-auto').checked); });
   $('s-voice-test').addEventListener('click', function () {

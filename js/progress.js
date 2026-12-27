@@ -442,7 +442,7 @@ var Progress = (function () {
   $('pr-go').addEventListener('click', function () { startPractice($('pr-filter').value); });
   $('pr-today').addEventListener('click', function () {
     var q = Cards.todayQueue(Date.now());
-    if (!q.reviews.length) { $('pr-msg').textContent = 'No reviewed cards yet today. Do your review first, then come back.'; return; }
+    if (!q.reviews.length) { $('pr-msg').textContent = 'No reviewed cards yet today. Do a lesson first, then come back.'; return; }
     if (hooks.practice) hooks.practice(q);
   });
 

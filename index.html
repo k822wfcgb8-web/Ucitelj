@@ -40,14 +40,13 @@
         <div><span class="num c-learn" id="h-learning">0</span><span class="lbl">learning</span></div>
         <div><span class="num c-new" id="h-new">0</span><span class="lbl">new</span></div>
       </div>
-      <!-- Today's lesson (trial, lesson.js). Settings can hide it. -->
-      <div id="lesson-box" hidden>
+      <!-- Today's lesson (lesson.js): the way to study since 2.0.0. -->
+      <div id="lesson-box">
         <button type="button" id="lesson-start" class="primary big">▶ Start today’s lesson</button>
         <p class="hint" id="lesson-plan"></p>
         <button type="button" id="look-start" class="big" hidden></button>
         <p class="hint" id="look-hint"></p>
       </div>
-      <button type="button" id="start" class="primary big">Start review</button>
       <p class="hint" id="h-status"></p>
       <p class="hint" id="h-where"></p>
       <button type="button" id="more" class="big" hidden>Study more: 5 new cards</button>
@@ -379,17 +378,11 @@
     </div>
 
     <div class="card">
-      <h2>Reviews</h2>
+      <h2>Lessons</h2>
       <label>New cards per day
         <input id="s-new" type="number" min="0" max="100" step="1" inputmode="numeric">
       </label>
-      <p class="hint small">New cards only. Reviews have no limit: every card that is due comes up. Most words are two cards (Croatian to English and back), so 20 new cards is about 10 words. Each new card comes back over the next days, so more new cards today means more reviews later. Study more on Today adds 5 for today only.</p>
-    </div>
-
-    <div class="card">
-      <h2>Today’s lesson (trial)</h2>
-      <label class="check"><input id="s-lesson-on" type="checkbox"> Show the lesson on Today</label>
-      <p class="hint">A taught lesson with the same cards: a warm-up, recall, new words you meet before you are asked, words you mixed up, and a last check. Later the same day there is a short second look. It uses the same schedule and progress as the original review, so you can switch between them at any time and nothing is lost. Switched off, Today is exactly as it was. This device only.</p>
+      <p class="hint small">New cards only. A lesson brings up to 10 of them (5 when many reviews are waiting). Reviews have no daily limit: a lesson takes about 25 minutes of them, and the rest wait for the next lesson. Most words are two cards (Croatian to English and back), so 20 new cards is about 10 words. Each new card comes back over the next days, so more new cards today means more reviews later. Study more on Today adds 5 for today only.</p>
     </div>
 
     <div class="card">
