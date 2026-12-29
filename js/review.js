@@ -217,7 +217,16 @@ var Review = (function () {
     $('say').textContent = '🎤 Say it';
     $('say-live').textContent = '';
     show($('say-live'), false);
-    if (!canSay) inp.focus();
+    // A card you may also speak gets the cursor too, but only with a keyboard and mouse or trackpad:
+    // on a touch screen the on-screen keyboard would come up and cover the card.
+    if (!canSay || desk()) inp.focus();
+  }
+  function desk() { return !!(window.matchMedia && window.matchMedia('(any-pointer: fine)').matches); }
+
+  // The open answer box on screen now, if there is one: a typed card, or "Put it right" in a lesson.
+  function answerBox() {
+    if (!$('lesson-step').hidden) return $('lesson-step').querySelector('.step-input');
+    return current && !result && !$('card').hidden && !$('type-box').hidden && !$('typed').disabled ? $('typed') : null;
   }
 
   // Which cards may be answered by speaking: the deck says so (aloud), and verb forms
@@ -421,6 +430,7 @@ var Review = (function () {
       btn.textContent = '🎤 Say it again';
       if (!r.texts.length) {
         live.textContent = Listen.explain(r.error || 'no-speech') + ' You can also type the answer.';
+        if (desk()) $('typed').focus();
         return;
       }
       markSpoken(r.texts);
@@ -624,6 +634,16 @@ var Review = (function () {
     lastId = current.id;
     nextCard();
   }
+
+  // Start typing and the letters go into the answer box, even when the cursor is somewhere else
+  // (after pressing Hear it, for example). Moving the cursor on keydown is enough: the letter itself lands in the box.
+  document.addEventListener('keydown', function (ev) {
+    if ($('review').hidden || Tutor.isOpen() || ev.metaKey || ev.ctrlKey || ev.isComposing) return;
+    if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+    if (ev.key !== 'Dead' && !/^\p{L}$/u.test(ev.key)) return;
+    var box = answerBox();
+    if (box) box.focus();
+  });
 
   // Mac keyboard: space shows the answer, 1–4 rate, Enter takes the suggested rating.
   document.addEventListener('keydown', function (ev) {
