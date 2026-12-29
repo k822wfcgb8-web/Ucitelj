@@ -601,7 +601,9 @@ var Review = (function () {
       b.querySelector('b').textContent = queue.coach && dry ? 'Next' : RATE[g];
       b.querySelector('small').textContent = dry ? '' : FSRS.describeDelay(pv[g].due - Date.now());
     });
-    $('rate-hint').textContent = queue.coach && dry ? 'Extra practice: not saved, your schedule stays the same.' : queue.dry
+    $('rate-hint').textContent = queue.coach && dry
+      ? (queue.coach.kind() === 'look' ? 'Part of your second look' : 'Part of today’s lesson') + ': a quick repeat. It does not change when this word comes back.'
+      : queue.dry
       ? 'Practice only: nothing is saved and your schedule does not change.' + (pick === FSRS.AGAIN ? ' A miss comes round once more at the end.' : '')
       : hint || '';
     show($('rates'), true);
