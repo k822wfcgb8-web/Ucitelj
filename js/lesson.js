@@ -45,6 +45,8 @@ var Lesson = (function () {
     catchUpDays: 14,     // catch-up mode: only after a day without study in the last two weeks
     catchUpLessons: 2,   // lessons a day while catching up; one a day only keeps the pile level
     warm: 12,            // quick meaning cards at the start
+    warmSame: 2,         // of those, how many may be about one subject (colours, jobs…) while others are waiting
+    recallSame: 5,       // the same for the typed cards
     group: 5,            // new cards taught at a time
     gap: 6,              // cards in between before a missed or new card comes back
     maxMisses: 3,        // missed this often in one lesson: leave it for the second look
@@ -173,6 +175,18 @@ var Lesson = (function () {
   }
 
   // ---------- planning ----------
+  // Words learned together fall due together. When more cards are waiting than fit in one lesson,
+  // one subject may not fill it: after `most` cards of a subject, its other cards go behind the rest.
+  // Nothing is dropped: if there is room they still come today, otherwise in a later lesson.
+  function fair(list, most) {
+    var n = {}, first = [], after = [];
+    list.forEach(function (c) {
+      var t = Topics.topic(c);
+      n[t] = (n[t] || 0) + 1;
+      (t && n[t] > most && state(c) === 'review' ? after : first).push(c);
+    });
+    return first.concat(after);
+  }
   function plan(now) {
     var q = Cards.buildQueue(now), pace = paces(), st = Cards.states();
     var due = q.learning.concat(q.reviews);
@@ -189,17 +203,17 @@ var Lesson = (function () {
     }
     due.sort(function (a, b) { return chance(a) - chance(b); });
     // A few quick meaning cards open the lesson; the rest of the time goes to typed recall.
-    var easy = due.filter(function (c) { return !isTyped(c); }), take = easy.slice(0, PLAN.warm), later = 0;
+    var easy = fair(due.filter(function (c) { return !isTyped(c); }), PLAN.warmSame), take = easy.slice(0, PLAN.warm), later = 0;
     take.forEach(function (c) { used += cost(c, pace, false); });
-    due.filter(isTyped).concat(easy.slice(PLAN.warm)).forEach(function (c) {
+    fair(due.filter(isTyped), PLAN.recallSame).concat(easy.slice(PLAN.warm)).forEach(function (c) {
       var k = cost(c, pace, false);
       // Always leave room for some reviews, even when the new cards fill the lesson.
       if (used + k <= room || take.length < PLAN.warm + 10) { take.push(c); used += k; } else later += 1;
     });
     return {
       queue: q, fresh: fresh, later: later, behind: behind, moreNew: q.fresh.length - fresh.length,
-      warm: shuffle(take.filter(function (c) { return !isTyped(c); })),
-      recall: shuffle(take.filter(isTyped)),
+      warm: Topics.mix(take.filter(function (c) { return !isTyped(c); })),
+      recall: Topics.mix(take.filter(isTyped)),
       minutes: Math.max(1, Math.round(used / 60))
     };
   }
@@ -258,7 +272,8 @@ var Lesson = (function () {
         else write.push({ card: w, dry: true });
       }
     });
-    return meet.concat(shuffle(test), shuffle(write));
+    function cardOf(x) { return x.card || x.data; }
+    return meet.concat(Topics.mix(test, cardOf), Topics.mix(write, cardOf));
   }
 
   // What was missed today, then what was new, longest ago first.
@@ -274,8 +289,8 @@ var Lesson = (function () {
     run.missed.slice().sort(oldest).forEach(add);
     run.met.filter(function (c) { return wordCount(writeSide(c) || c) <= 4; }).sort(oldest).forEach(add);
     // Anything seen a moment ago would only test short-term memory.
-    return out.filter(function (c) { return run.n - (run.served[c.id] || 0) >= 4; })
-      .slice(0, PLAN.lastCheck).map(function (c) { return { card: c, dry: true }; });
+    return Topics.mix(out.filter(function (c) { return run.n - (run.served[c.id] || 0) >= 4; })
+      .slice(0, PLAN.lastCheck)).map(function (c) { return { card: c, dry: true }; });
   }
 
   // ---------- second look, later the same day ----------
@@ -318,7 +333,7 @@ var Lesson = (function () {
       seen[w.id] = true;
       items.push({ card: w, dry: true });
     });
-    run.phases.push({ id: 'look', items: function () { return shuffle(items); } });
+    run.phases.push({ id: 'look', items: function () { return Topics.mix(items, function (x) { return x.card; }); } });
     if (PLAN.contrast) run.phases.push({ id: 'mix', flush: true, items: function () {
       return run.mix.slice(0, PLAN.mixups).map(function (m) { return { step: contrastStep, data: m }; });
     } });

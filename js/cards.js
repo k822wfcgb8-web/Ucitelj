@@ -57,6 +57,7 @@ var Cards = (function () {
       d.cards.forEach(function (c) { c.order = n++; c._deck = d.deck; byId[c.id] = c; });
     });
     if (r) for (var k in r) rules[k] = r[k];
+    Topics.label(list.reduce(function (all, d) { return all.concat(d.cards); }, []));
   }
   function card(id) { return byId[id]; }
   function deckCards(id) {
@@ -140,15 +141,15 @@ var Cards = (function () {
     });
 
     // New cards come lesson by lesson across all decks: every 1.1.1 card before any 1.1.2 card,
-    // and so on. Within a lesson: the Tako Lako deck first, then verbs, then class (CSOB) cards.
+    // and so on. Within a lesson the subjects take turns (2.1.0), so ten new cards are not ten colours.
     newOrder(pool).forEach(function (c) {
-      if (fresh.length >= newLeft) return;
       var s = st[c.id];
       if (s && s.state !== 'new') return;
       if (c.pair && pairsUsed[c.pair]) return;
       if (c.pair) pairsUsed[c.pair] = true;
       fresh.push(c);
     });
+    fresh = mixLessons(fresh).slice(0, newLeft);
     return { reviews: reviews, learning: learning, fresh: fresh };
   }
 
@@ -165,6 +166,17 @@ var Cards = (function () {
       }
       return (deckRank(a._deck) - deckRank(b._deck)) || (a.order - b.order);
     });
+  }
+
+  // New cards in lesson order, with the subjects of each lesson taking turns.
+  function mixLessons(list) {
+    var out = [], i = 0;
+    while (i < list.length) {
+      var lesson = String(list[i].lesson), part = [];
+      while (i < list.length && String(list[i].lesson) === lesson) part.push(list[i++]);
+      out = out.concat(Topics.inTurn(part));
+    }
+    return out;
   }
 
   // Where new cards are coming from now: the lesson of the next unseen card,
@@ -207,7 +219,7 @@ var Cards = (function () {
     started.sort(function (a, b) { return st[a.id].due - st[b.id].due; });
     var due = started.filter(function (c) { return st[c.id].due < end; });
     var rest = started.filter(function (c) { return st[c.id].due >= end; });
-    var pick = due.concat(rest.slice(0, Math.max(0, (limit || 20) - due.length)));
+    var pick = Topics.mix(due).concat(Topics.mix(rest.slice(0, Math.max(0, (limit || 20) - due.length))));
     return { reviews: pick, learning: [], fresh: [], practice: true, dueCount: due.length };
   }
 
@@ -223,11 +235,7 @@ var Cards = (function () {
       var c = byId[r.card], s = st[r.card];
       if (c && s && s.state === 'review') pick.push(c);
     });
-    for (var i = pick.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var x = pick[i]; pick[i] = pick[j]; pick[j] = x;
-    }
-    return { reviews: pick, learning: [], fresh: [], practice: true, dry: true };
+    return { reviews: Topics.mix(pick), learning: [], fresh: [], practice: true, dry: true };
   }
 
   function counts(queue) {

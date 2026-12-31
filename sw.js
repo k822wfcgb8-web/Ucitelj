@@ -16,6 +16,7 @@ var FILES = [
   'js/listen.js',
   'js/fsrs.js',
   'js/marking.js',
+  'js/topics.js',
   'js/cards.js',
   'js/sync.js',
   'js/library.js',
