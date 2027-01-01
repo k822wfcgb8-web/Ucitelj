@@ -17,7 +17,7 @@ window.Verbs = (function () {
     'pripremati probati razgledavati razgovarati razmišljati ručati skijati slikati slušati spavati studirati surfati ' +
     'svirati šetati šopingirati trebati trenirati upoznati večerati vježbati volontirati zatvarati znati';
   var IM = 'dolaziti:dolazim družiti:družim glumiti:glumim govoriti:govorim izlaziti:izlazim kupiti:kupim misliti:mislim ' +
-    'naručiti:naručim nositi:nosim opustiti:opustim planinariti:planinarim posjetiti:posjetim pratiti:pratim ' +
+    'naručiti:naručim nositi:nosim opustiti:opustim planinariti:planinarim ponoviti:ponovim posjetiti:posjetim pratiti:pratim ' +
     'preporučiti:preporučim raditi:radim trčati:trčim truditi:trudim učiti:učim vidjeti:vidim voljeti:volim ' +
     'željeti:želim živjeti:živim';
   var EM = 'doručkovati:doručkujem ići:idem jesti:jedem naći:nađem ostati:ostanem pisati:pišem piti:pijem ' +
@@ -31,7 +31,7 @@ window.Verbs = (function () {
   var NOW = {
     dati: 'dajem (davati)', kupiti: 'kupujem (kupovati)', naći: 'nalazim (nalaziti)', naručiti: 'naručujem (naručivati)',
     opustiti: 'opuštam se (opuštati se)', ostati: 'ostajem (ostajati)', posjetiti: 'posjećujem (posjećivati)',
-    preporučiti: 'preporučujem (preporučivati)', upoznati: 'upoznajem se (upoznavati se)'
+    ponoviti: 'ponavljam (ponavljati)', preporučiti: 'preporučujem (preporučivati)', upoznati: 'upoznajem se (upoznavati se)'
   };
 
   var all = {};
