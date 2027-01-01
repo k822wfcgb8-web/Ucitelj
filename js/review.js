@@ -487,6 +487,7 @@ var Review = (function () {
     $('answer').setAttribute('lang', 'hr');
     $('note').textContent = current.type === 'verb' ? '' : (current.note || '');
     showAlsoRight();
+    verbForms();
     if (queue.coach) $('coach-note').textContent = queue.coach.comment(current, result);
     spoken = current.speak || current.back;
     show($('hear2'), true); show($('slower2'), true);
@@ -510,6 +511,17 @@ var Review = (function () {
     }
     el.textContent = list.length ? 'Also right: ' + list.join(', ') : '';
     show(el, list.length > 0);
+  }
+
+  // The verb table under the answer of a verb card (verbs.js). Folded, so the rating buttons stay
+  // in view; open when the answer was wrong.
+  function verbForms() {
+    var d = $('verb-forms'), t = Verbs.table(current);
+    show(d, !!t);
+    if (!t) return;
+    d.querySelector('summary').textContent = 'All forms of ' + Verbs.of(current).inf;
+    d.lastElementChild.replaceChildren(t);
+    d.open = !result.correct;
   }
 
   // The Claude and teacher buttons under the answer (tutor.js).
@@ -555,6 +567,7 @@ var Review = (function () {
       spoken = current.speak || current.front;
     }
     $('note').textContent = current.note || '';
+    verbForms();
     show($('result'), true);
     if (ok) showRates(FSRS.GOOD, [2, 3, 4], '');
     else showRates(FSRS.AGAIN, [1], '');

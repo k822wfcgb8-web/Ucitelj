@@ -174,9 +174,31 @@ var Cards = (function () {
     while (i < list.length) {
       var lesson = String(list[i].lesson), part = [];
       while (i < list.length && String(list[i].lesson) === lesson) part.push(list[i++]);
-      out = out.concat(Topics.inTurn(part));
+      out = out.concat(verbOrder(Topics.inTurn(part)));
     }
     return out;
+  }
+  // The new cards of one verb (2.2.0): the verb itself first, then its other cards in a mixed order.
+  // The places in the line stay as they are. The mix is worked out from the card ids, not by chance,
+  // so every device offers the same new cards.
+  function verbOrder(list) {
+    var at = {}, out = list.slice();
+    list.forEach(function (c, i) {
+      var v = Verbs.of(c);
+      if (v) (at[v.inf] = at[v.inf] || []).push(i);
+    });
+    Object.keys(at).forEach(function (inf) {
+      function rank(c) { return c.type === 'recognition' && c.front === inf ? -1 : scramble(c.id); }
+      at[inf].map(function (i) { return list[i]; }).sort(function (a, b) { return rank(a) - rank(b) || a.order - b.order; })
+        .forEach(function (c, k) { out[at[inf][k]] = c; });
+    });
+    return out;
+  }
+  function scramble(id) {
+    var h = 2166136261;
+    for (var i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    return (h ^ (h >>> 13)) >>> 0;
   }
 
   // Where new cards are coming from now: the lesson of the next unseen card,

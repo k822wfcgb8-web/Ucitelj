@@ -73,16 +73,12 @@ var Lesson = (function () {
   function state(c) { return Cards.stateOf(c.id).state; }
   function answersOf(c) { return [c.back].concat(c.alt || [], Tutor.altsFor(c.id)).filter(Boolean); }
 
-  // Looked up once per lesson: the cards by linked pair, by Croatian answer and by verb.
+  // Looked up once per lesson: the cards by linked pair and by Croatian answer.
   var index = null;
   function buildIndex() {
-    index = { pair: {}, answer: {}, verb: {}, known: {}, names: {}, phrases: [] };
+    index = { pair: {}, answer: {}, known: {}, names: {}, phrases: [] };
     Cards.studyCards().forEach(function (c) {
       if (c.pair) (index.pair[c.pair] = index.pair[c.pair] || []).push(c);
-      if (c.type === 'verb') {
-        var inf = String(c.front).split('+').slice(1).join('+').trim();
-        (index.verb[inf] = index.verb[inf] || []).push(c);
-      }
       if (c.type === 'production' || c.type === 'verb') {
         var k = norm(c.back);
         (index.answer[k] = index.answer[k] || []).push(c);
@@ -223,7 +219,7 @@ var Lesson = (function () {
   function coach(kind) {
     return {
       kind: kind, phases: [], phase: null, items: [], waiting: [], fixes: [], n: 0,
-      served: {}, misses: {}, missed: [], met: [], mix: [], left: []
+      served: {}, misses: {}, missed: [], met: [], mix: [], left: [], verbs: {}
     };
   }
 
@@ -451,30 +447,27 @@ var Lesson = (function () {
     return r;
   }
 
-  // Meet a new card before being asked about it.
+  // The first card of a verb: no other card of it has been studied or shown in this lesson.
+  function firstOfVerb(c) {
+    var v = Verbs.of(c);
+    if (!v || run.verbs[v.inf]) return false;
+    run.verbs[v.inf] = true;
+    return !Cards.studyCards().some(function (x) { return x.id !== c.id && state(x) !== 'new' && Verbs.of(x) === v; });
+  }
+
+  // Meet a new card before being asked about it. On a verb the table comes with it, so the table
+  // is always seen before the first question about a new verb.
   function meetStep(box, c, done) {
     var s = sides(c);
-    head(box, c.type === 'verb' ? 'New verb form' : c.type === 'fillin' ? 'New pattern' : known(c) ? 'You know this one. Now to write it' : 'New: meet it first', '');
+    head(box, firstOfVerb(c) ? 'New verb' : c.type === 'verb' ? 'New verb form' : c.type === 'fillin' ? 'New pattern' : known(c) ? 'You know this one. Now to write it' : 'New: meet it first', '');
     box.appendChild(el('p', 'from-lesson', Cards.lessonLabel(c)));
     if (c.pic) box.appendChild(el('p', 'pic', c.pic));
     box.appendChild(croatian('prompt', s.hr));
     if (s.en) box.appendChild(el('p', 'meet-en', s.en));
     box.appendChild(speakers(c.speak || s.hr));
-    if (c.type === 'verb') {
-      var inf = String(c.front).split('+').slice(1).join('+').trim();
-      var forms = index.verb[inf] || [];
-      if (forms.length > 1) {
-        var t = el('table', 'meet-verb');
-        forms.forEach(function (f) {
-          var tr = el('tr', f.id === c.id ? 'now' : '');
-          var a = el('td', '', String(f.front).split('+')[0].trim()), b = el('td', '', f.back);
-          a.setAttribute('lang', 'hr'); b.setAttribute('lang', 'hr');
-          tr.appendChild(a); tr.appendChild(b); t.appendChild(tr);
-        });
-        box.appendChild(croatian('meet-inf', inf));
-        box.appendChild(t);
-      }
-    } else if (c.note && c.note !== s.en) box.appendChild(el('p', 'note', c.note));
+    var forms = Verbs.table(c);
+    if (forms) box.appendChild(forms);
+    if (c.type !== 'verb' && c.note && c.note !== s.en) box.appendChild(el('p', 'note', c.note));
     var ex = c.type === 'recognition' || c.type === 'production' ? sentenceFor(c, s.hr) : null;
     if (ex) {
       var e = el('div', 'meet-ex');
